@@ -77,12 +77,6 @@ class Sartre(CMakePackage):
     def setup_run_environment(self, env):
         self._setup_sartre_environment(env)
 
-    def setup_dependent_build_environment(self, env, dependent_spec):
-        self._setup_sartre_environment(env)
-
-    def setup_dependent_run_environment(self, env, dependent_spec):
-        self._setup_sartre_environment(env)
-
     def test_table_tools(self):
         """run tableInspector without arguments and check its usage message"""
         if not self.spec.satisfies("+tools"):
