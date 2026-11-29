@@ -47,8 +47,8 @@ class Irt2(CMakePackage):
     def cmake_args(self):
         args = [
             self.define("IRT2_VERSION_FULL", self.version),
-            self.define("EVALUATION", false),
-            self.define("DELPHES", false),
+            self.define("EVALUATION", False),
+            self.define("DELPHES", False),
         ]
         args.append(self.define_from_variant("IRT_ROOT_IO", "root_io"))
         args.append(self.define_from_variant("JSON_IMPORT_EXPORT", "json"))
