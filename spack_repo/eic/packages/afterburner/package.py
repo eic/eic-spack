@@ -68,21 +68,10 @@ class Afterburner(CMakePackage):
         if self.spec.satisfies("@:0.1.1"):
             raise SkipTest("beam configuration from the input file was introduced in 0.1.2")
         # two identical 18 GeV e- (along -z) on 275 GeV p (along +z) events, no crossing angle
-        event = [
-            "P 1 0 11 0.0 0.0 -18.0 18.0 0.000511 4",
-            "P 2 0 2212 0.0 0.0 275.0 275.0016 0.938272 4",
-            "V -1 0 [1,2]",
-            "P 3 -1 11 1.0 0.0 -17.0 17.0294 0.000511 1",
-            "P 4 -1 2212 -1.0 0.0 276.0 276.0034 0.938272 1",
-        ]
-        with open("input.hepmc", "w") as f:
-            f.write("HepMC::Version 3.02.05\nHepMC::Asciiv3-START_EVENT_LISTING\n")
-            for n in range(2):
-                f.write(f"E {n} 1 4\nU GEV MM\n" + "\n".join(event) + "\n")
-            f.write("HepMC::Asciiv3-END_EVENT_LISTING\n")
+        source = join_path(self.test_suite.current_test_data_dir, "test_abconv.hepmc")
 
         abconv = which(self.prefix.bin.abconv, required=True)
-        out = abconv("-f", "hepmc3", "--plot-off", "-o", "output", "input.hepmc", output=str)
+        out = abconv("-f", "hepmc3", "--plot-off", "-o", "output", source, output=str)
         assert "Afterburner is ENABLED" in out
 
         events = 0
