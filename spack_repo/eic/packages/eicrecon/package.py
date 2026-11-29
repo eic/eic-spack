@@ -23,6 +23,7 @@ class Eicrecon(CMakePackage):
     maintainers = ["wdconinc"]
 
     version("main", branch="main")
+    version("1.44.0", sha256="70352db454b35d4e6811cd8d47df20fbb5900a4d68dbc2ee9aa6e5bfb870abd7")
     version("1.43.0", sha256="75bc207db4803c57b13994d0fe2def3088b68fafa0e6bb962a19ed1db156805f")
     version("1.42.0", sha256="ccbc0c087442b3f497500363fec4769c167ac2d36106314e058752dbe7365a4c")
     version("1.41.0", sha256="472e6b3185a8832c572f4715346396ff6eb0b6bfe4fb00960fd82f3104044b6e")
