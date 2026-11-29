@@ -4,6 +4,8 @@
 # SPDX-License-Identifier: (Apache-2.0 OR MIT)
 
 
+import math
+
 from spack_repo.builtin.build_systems.cmake import CMakePackage
 
 from spack.package import *
@@ -60,3 +62,43 @@ class Afterburner(CMakePackage):
             cxxstd = "11"
         args = [self.define("CMAKE_CXX_STANDARD", cxxstd)]
         return args
+
+    def test_abconv(self):
+        """run abconv on a small HepMC3 file and check the crossing angle"""
+        if self.spec.satisfies("@:0.1.1"):
+            raise SkipTest("beam configuration from the input file was introduced in 0.1.2")
+        # two identical 18 GeV e- (along -z) on 275 GeV p (along +z) events, no crossing angle
+        event = [
+            "P 1 0 11 0.0 0.0 -18.0 18.0 0.000511 4",
+            "P 2 0 2212 0.0 0.0 275.0 275.0016 0.938272 4",
+            "V -1 0 [1,2]",
+            "P 3 -1 11 1.0 0.0 -17.0 17.0294 0.000511 1",
+            "P 4 -1 2212 -1.0 0.0 276.0 276.0034 0.938272 1",
+        ]
+        with open("input.hepmc", "w") as f:
+            f.write("HepMC::Version 3.02.05\nHepMC::Asciiv3-START_EVENT_LISTING\n")
+            for n in range(2):
+                f.write(f"E {n} 1 4\nU GEV MM\n" + "\n".join(event) + "\n")
+            f.write("HepMC::Asciiv3-END_EVENT_LISTING\n")
+
+        abconv = which(self.prefix.bin.abconv, required=True)
+        out = abconv("-f", "hepmc3", "--plot-off", "-o", "output", "input.hepmc", output=str)
+        assert "Afterburner is ENABLED" in out
+
+        events = 0
+        beams = []
+        with open("output.hepmc") as f:
+            for line in f:
+                fields = line.split()
+                if fields and fields[0] == "E":
+                    events += 1
+                elif fields and fields[0] == "P" and fields[-1] == "4" and events == 1:
+                    beams.append([float(x) for x in fields[4:7]])
+        assert events == 2, f"expected 2 events in output, found {events}"
+        assert len(beams) == 2, f"expected 2 beam particles in first event, found {len(beams)}"
+
+        # the beams are no longer collinear: EIC crossing angle is 25 mrad
+        dot = sum(a * b for a, b in zip(*beams))
+        norm = (sum(a * a for a in beams[0]) * sum(b * b for b in beams[1])) ** 0.5
+        crossing_angle = math.pi - math.acos(max(-1.0, min(1.0, dot / norm)))
+        assert 0.010 < crossing_angle < 0.040, f"unexpected crossing angle {crossing_angle} rad"
