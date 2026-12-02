@@ -327,11 +327,11 @@ jobs:
       - name: Check package tests
         if: steps.platform.outputs.supported == 'true'
         run: |
-          # Fail if the package has no stand-alone tests, or if its tests
+          # Warn if the package has no stand-alone tests; fail if its tests
           # would not exercise it (e.g. test_imports without import_modules)
           echo "## Test Results for ${{ matrix.package }}" >> $GITHUB_STEP_SUMMARY
           if ! spack python ${GITHUB_WORKSPACE}/eic-spack/.github/scripts/package_tests.py check ${{ matrix.package }}; then
-            echo "❌ ${{ matrix.package }} has no stand-alone tests that exercise it" >> $GITHUB_STEP_SUMMARY
+            echo "❌ ${{ matrix.package }} has tests that do not exercise it" >> $GITHUB_STEP_SUMMARY
             exit 1
           fi
 
