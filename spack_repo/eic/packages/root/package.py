@@ -11,10 +11,7 @@ class Root(BuiltinRoot):
     version("6.32.10", sha256="5a896804ec153685e8561adaa4e546b708139c484280aa6713a0a178f5b7f98b")
 
     # [RF] Declare CudaInterface Deleter specializations
-    patch(
-        "fix-cuda-deleter-specialization-v6-40.patch",
-        when="@6.40.04",
-    )
+    patch("fix-cuda-deleter-specialization-v6-40.patch", when="@6.40.04")
     # [geom] Fix tessellated closure checks after initialization
     patch(
         "https://github.com/root-project/root/pull/22457.patch?full_index=1",
