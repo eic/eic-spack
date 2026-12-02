@@ -4,7 +4,11 @@ from spack.package import *
 
 
 class Root(BuiltinRoot):
-    variant("wasm", default=False, description="Enable WebAssembly (Emscripten) cross-compilation support")
+    variant(
+        "wasm",
+        default=False,
+        description="Enable WebAssembly (Emscripten) cross-compilation support",
+    )
 
     __doc__ = BuiltinRoot.__doc__
 

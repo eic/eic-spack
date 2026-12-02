@@ -7,7 +7,11 @@ from spack.package import *
 
 
 class Dd4hep(BuiltinDd4hep):
-    variant("wasm", default=False, description="Enable WebAssembly (Emscripten) cross-compilation support")
+    variant(
+        "wasm",
+        default=False,
+        description="Enable WebAssembly (Emscripten) cross-compilation support",
+    )
 
     __doc__ = BuiltinDd4hep.__doc__
 
