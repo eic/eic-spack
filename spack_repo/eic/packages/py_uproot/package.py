@@ -6,6 +6,13 @@ from spack.package import *
 class PyUproot(BuiltinPyUproot):
     __doc__ = BuiltinPyUproot.__doc__
 
+    # perf: list RNTuple sub-fields in O(N) instead of O(N^2)
+    # https://github.com/scikit-hep/uproot/pull/1859
+    patch(
+        "https://github.com/scikit-hep/uproot5/commit/4f23baf875e292325aff824b4c7dad577f691e08.patch?full_index=1",
+        sha256="330080c31e837b552dd25b526b3d9cfdcc49b59e81d708eb64b606330feff856",
+        when="@5.7.8",
+    )
     # Support RNTuple v1.0.1.0 format (attribute set record frame)
     patch(
         "https://github.com/scikit-hep/uproot5/commit/88e69d47caa8cdb1ab0f47ffa27b2a6d113896d9.patch?full_index=1",
