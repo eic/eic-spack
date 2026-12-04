@@ -4,6 +4,9 @@
 # SPDX-License-Identifier: (Apache-2.0 OR MIT)
 
 
+import glob
+import os
+
 from spack_repo.builtin.build_systems.cmake import CMakePackage
 
 from spack.package import *
@@ -42,6 +45,7 @@ class Afterburner(CMakePackage):
 
     depends_on("gsl")
     depends_on("hepmc3 +rootio")
+    depends_on("hepmc3 +python", type="test")
     depends_on("clhep")
     depends_on("yaml-cpp")
     depends_on("root", when="+root")
@@ -63,3 +67,31 @@ class Afterburner(CMakePackage):
             self.define("AFTERBURNER_VERSION_FULL", self.version),
         ]
         return args
+
+    def test_abconv(self):
+        """run abconv on a small HepMC3 file and read back the output with pyHepMC3"""
+        if self.spec.satisfies("@:0.1.1"):
+            raise SkipTest("beam configuration from the input file was introduced in 0.1.2")
+        if not self.spec.satisfies("^hepmc3+python"):
+            raise SkipTest("reading back the output requires hepmc3+python")
+        data_dir = self.test_suite.current_test_data_dir
+
+        # two identical 18 GeV e- (along -z) on 275 GeV p (along +z) events, no crossing angle
+        abconv = which(self.prefix.bin.abconv, required=True)
+        out = abconv(
+            "-f",
+            "hepmc3",
+            "--plot-off",
+            "-o",
+            "output",
+            join_path(data_dir, "test_abconv.hepmc"),
+            output=str,
+        )
+        assert "Afterburner is ENABLED" in out
+
+        hepmc3 = self.spec["hepmc3"]
+        pyhepmc3 = glob.glob(join_path(hepmc3.prefix, "lib*", "python*", "*-packages", "pyHepMC3"))
+        assert pyhepmc3, f"pyHepMC3 module not found in {hepmc3.prefix}"
+        python = hepmc3["python"].command
+        python.add_default_env("PYTHONPATH", os.path.dirname(pyhepmc3[0]))
+        python(join_path(data_dir, "check_abconv.py"), "output.hepmc", "2")
