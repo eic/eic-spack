@@ -1,0 +1,361 @@
+diff --git a/tree/ntuple/src/RMiniFile.cxx b/tree/ntuple/src/RMiniFile.cxx
+--- a/tree/ntuple/src/RMiniFile.cxx
++++ b/tree/ntuple/src/RMiniFile.cxx
+@@ -161,29 +161,37 @@
+    }
+ };
+ 
+-#pragma pack(push, 1)
+-/// A name (type, identifies, ...) in the TFile binary format
+-struct RTFString {
+-   unsigned char fLName{0};
+-   char fData[255];
+-   RTFString() = default;
+-   RTFString(const std::string &str)
+-   {
+-      // The length of strings with 255 characters and longer are encoded with a 32-bit integer following the first
+-      // byte. This is currently not handled.
+-      R__ASSERT(str.length() < 255);
+-      fLName = static_cast<unsigned char>(str.length());
+-      memcpy(fData, str.data(), fLName);
+-   }
+-   std::size_t GetSize() const
+-   {
+-      // A length of 255 is special and means that the first byte is followed by a 32-bit integer with the actual
+-      // length.
+-      R__ASSERT(fLName != 255);
+-      return 1 + fLName;
++/// A name (type, identifier, ...) in the TFile binary format, serialized as by TBufferFile::WriteTString():
++/// strings with up to 254 characters are prefixed by a one byte length. Longer strings are prefixed by the byte 255
++/// followed by the length as a 32-bit big-endian integer.
++/// In contrast to other "RTF..." classes, this class itself does not correspond to the on-disk byte layout but
++/// its string member fSerialized does.
++class RTFString {
++   std::string fSerialized;
++
++public:
++   static constexpr unsigned char kLongStringMarker = 255;
++
++   RTFString() : fSerialized(1, '\0') {}
++   RTFString(std::string_view str)
++   {
++      if (str.length() < kLongStringMarker) {
++         fSerialized.push_back(static_cast<char>(str.length()));
++      } else {
++         if (str.length() > static_cast<std::size_t>(std::numeric_limits<std::int32_t>::max()))
++            throw ROOT::RException(R__FAIL("string too long for the TFile format"));
++         RInt32BE length{static_cast<std::int32_t>(str.length())};
++         fSerialized.push_back(static_cast<char>(kLongStringMarker));
++         fSerialized.append(reinterpret_cast<const char *>(&length), sizeof(length));
++      }
++      fSerialized.append(str);
+    }
++   /// The size of the serialized string, including the length prefix
++   std::size_t GetSize() const { return fSerialized.size(); }
++   const char *GetData() const { return fSerialized.data(); }
+ };
+ 
++#pragma pack(push, 1)
+ /// The timestamp format used in TFile; the default constructor initializes with the current time
+ struct RTFDatetime {
+    RUInt32BE fDatetime;
+@@ -228,7 +236,11 @@
+       // For writing, we alywas produce "big" keys with 64-bit SeekKey and SeekPdir.
+       fVersion = fVersion + kBigKeyVersion;
+       fObjLen = szObjInMem;
+-      fKeyLen = static_cast<RUInt16BE>(GetHeaderSize() + clName.GetSize() + objName.GetSize() + titleName.GetSize());
++      const auto keyLen = GetHeaderSize() + clName.GetSize() + objName.GetSize() + titleName.GetSize();
++      // TKey stores the key length as a signed 16-bit integer
++      if (keyLen > static_cast<std::size_t>(std::numeric_limits<std::int16_t>::max()))
++         throw ROOT::RException(R__FAIL("TFile key header too long: " + std::to_string(keyLen) + " bytes"));
++      fKeyLen = static_cast<std::uint16_t>(keyLen);
+       fInfoLong.fSeekKey = seekKey;
+       fInfoLong.fSeekPdir = seekPdir;
+       // Depends on fKeyLen being set
+@@ -670,6 +682,30 @@
+    return nChunks;
+ }
+ 
++/// Reads the TFile string at the given offset. Returns the number of bytes read. Writes the string content into str,
++/// if it is not null.
++static std::uint64_t ReadTFString(std::uint64_t offset, ROOT::Internal::RMiniFileReader &reader, std::string *str)
++{
++   std::size_t headerLength = 1;
++   std::size_t strLength = 0;
++   unsigned char shortLength = 0;
++   reader.ReadBuffer(&shortLength, 1, offset);
++   if (shortLength == RTFString::kLongStringMarker) {
++      RUInt32BE longLength;
++      reader.ReadBuffer(&longLength, sizeof(longLength), offset + headerLength);
++      strLength = longLength;
++      headerLength += sizeof(longLength);
++   } else {
++      strLength = shortLength;
++   }
++   if (str) {
++      str->resize(strLength);
++      if (strLength > 0)
++         reader.ReadBuffer(str->data(), strLength, offset + headerLength);
++   }
++   return headerLength + strLength;
++}
++
+ ROOT::Internal::RMiniFileReader::RMiniFileReader(ROOT::Internal::RRawFile *rawFile) : fRawFile(rawFile) {}
+ 
+ ROOT::RResult<ROOT::RNTuple> ROOT::Internal::RMiniFileReader::GetNTuple(std::string_view ntupleName)
+@@ -703,17 +739,15 @@
+       auto offsetNextKey = offset + key.fKeyLen;
+ 
+       offset += key.GetHeaderSize();
+-      RTFString name;
+-      ReadBuffer(&name, 1, offset);
+-      ReadBuffer(&name, name.GetSize(), offset);
+-      if (std::string_view(name.fData, name.fLName) != typeName) {
++      std::string foundClassName;
++      offset += ReadTFString(offset, *this, &foundClassName);
++      if (foundClassName != typeName) {
+          offset = offsetNextKey;
+          continue;
+       }
+-      offset += name.GetSize();
+-      ReadBuffer(&name, 1, offset);
+-      ReadBuffer(&name, name.GetSize(), offset);
+-      if (std::string_view(name.fData, name.fLName) == keyName) {
++      std::string foundKeyName;
++      ReadTFString(offset, *this, &foundKeyName);
++      if (foundKeyName == keyName) {
+          return key.GetSeekKey();
+       }
+       offset = offsetNextKey;
+@@ -773,15 +807,12 @@
+    ReadBuffer(&fileHeader, sizeof(fileHeader), 0);
+ 
+    RTFKey key;
+-   RTFString name;
+    ReadBuffer(&key, sizeof(key), fileHeader.fBEGIN);
+    // Skip over the entire key length, including the class name, object name, and title stored in it.
+    std::uint64_t offset = fileHeader.fBEGIN + key.fKeyLen;
+    // Skip over the name and title of the TNamed preceding the TFile (root TDirectory) entry.
+-   ReadBuffer(&name, 1, offset);
+-   offset += name.GetSize();
+-   ReadBuffer(&name, 1, offset);
+-   offset += name.GetSize();
++   offset += ReadTFString(offset, *this, nullptr);
++   offset += ReadTFString(offset, *this, nullptr);
+ 
+    // split ntupleName by '/' character to open datasets in subdirectories.
+    std::string ntuplePathTail(ntuplePath);
+@@ -862,16 +893,13 @@
+ {
+    RBareFileHeader fileHeader;
+    ReadBuffer(&fileHeader, sizeof(fileHeader), 0);
+-   RTFString name;
+    auto offset = sizeof(fileHeader);
+-   ReadBuffer(&name, 1, offset);
+-   ReadBuffer(&name, name.GetSize(), offset);
+-   std::string_view foundName(name.fData, name.fLName);
++   std::string foundName;
++   offset += ReadTFString(offset, *this, &foundName);
+    if (foundName != ntupleName) {
+-      return R__FAIL("expected RNTuple named '" + std::string(ntupleName) + "' but instead found '" +
+-                     std::string(foundName) + "' in file '" + fRawFile->GetUrl() + "'");
++      return R__FAIL("expected RNTuple named '" + std::string(ntupleName) + "' but instead found '" + foundName +
++                     "' in file '" + fRawFile->GetUrl() + "'");
+    }
+-   offset += name.GetSize();
+ 
+    RTFNTuple ntuple;
+    ReadBuffer(&ntuple, sizeof(ntuple), offset);
+@@ -968,11 +996,11 @@
+    unsigned char *writeBuffer = buffer;
+    memcpy(writeBuffer, &keyHeader, keyHeader.GetHeaderSize());
+    writeBuffer += keyHeader.GetHeaderSize();
+-   memcpy(writeBuffer, &strClass, strClass.GetSize());
++   memcpy(writeBuffer, strClass.GetData(), strClass.GetSize());
+    writeBuffer += strClass.GetSize();
+-   memcpy(writeBuffer, &strObject, strObject.GetSize());
++   memcpy(writeBuffer, strObject.GetData(), strObject.GetSize());
+    writeBuffer += strObject.GetSize();
+-   memcpy(writeBuffer, &strTitle, strTitle.GetSize());
++   memcpy(writeBuffer, strTitle.GetData(), strTitle.GetSize());
+    writeBuffer += strTitle.GetSize();
+    R__ASSERT(writeBuffer == buffer + kBlobKeyLen);
+ }
+@@ -1124,9 +1152,9 @@
+ 
+    RTFKey key(fKeyOffset, directoryOffset, strClass, strObject, strTitle, len, nbytes);
+    Write(&key, key.GetHeaderSize(), fKeyOffset);
+-   Write(&strClass, strClass.GetSize());
+-   Write(&strObject, strObject.GetSize());
+-   Write(&strTitle, strTitle.GetSize());
++   Write(strClass.GetData(), strClass.GetSize());
++   Write(strObject.GetData(), strObject.GetSize());
++   Write(strTitle.GetData(), strTitle.GetSize());
+    auto offsetData = fFilePos;
+    // The next key starts after the data.
+    fKeyOffset = offsetData + nbytes;
+@@ -1549,7 +1577,7 @@
+    auto &fileSimple = std::get<RImplSimple>(fFile);
+    fileSimple.Write(&bareHeader, sizeof(bareHeader), 0);
+    RTFString ntupleName{fNTupleName};
+-   fileSimple.Write(&ntupleName, ntupleName.GetSize());
++   fileSimple.Write(ntupleName.GetData(), ntupleName.GetSize());
+ 
+    // Write zero-initialized ntuple to reserve the space; will be overwritten on commit
+    RTFNTuple ntupleOnDisk;
+@@ -1620,15 +1648,15 @@
+    RTFKey keyKeyList(fileSimple.fControlBlock->fFileRecord.GetSeekKeys(), RTFHeader::kBEGIN, strEmpty, strFileName,
+                      strEmpty, keyList.GetSize() + keyRNTuple.fKeyLen);
+    fileSimple.Write(&keyKeyList, keyKeyList.GetHeaderSize(), fileSimple.fControlBlock->fFileRecord.GetSeekKeys());
+-   fileSimple.Write(&strEmpty, strEmpty.GetSize());
+-   fileSimple.Write(&strFileName, strFileName.GetSize());
+-   fileSimple.Write(&strEmpty, strEmpty.GetSize());
++   fileSimple.Write(strEmpty.GetData(), strEmpty.GetSize());
++   fileSimple.Write(strFileName.GetData(), strFileName.GetSize());
++   fileSimple.Write(strEmpty.GetData(), strEmpty.GetSize());
+    fileSimple.Write(&keyList, keyList.GetSize());
+    fileSimple.Write(&keyRNTuple, keyRNTuple.GetHeaderSize());
+    // Write class name, object name, and title for this key.
+-   fileSimple.Write(&strRNTupleClass, strRNTupleClass.GetSize());
+-   fileSimple.Write(&strRNTupleName, strRNTupleName.GetSize());
+-   fileSimple.Write(&strEmpty, strEmpty.GetSize());
++   fileSimple.Write(strRNTupleClass.GetData(), strRNTupleClass.GetSize());
++   fileSimple.Write(strRNTupleName.GetData(), strRNTupleName.GetSize());
++   fileSimple.Write(strEmpty.GetData(), strEmpty.GetSize());
+    fileSimple.fControlBlock->fFileRecord.fNBytesKeys =
+       fileSimple.fFilePos - fileSimple.fControlBlock->fFileRecord.GetSeekKeys();
+    fileSimple.fKeyOffset = fileSimple.fFilePos;
+@@ -1698,12 +1726,12 @@
+ 
+    fileSimple.Write(&keyRoot, keyRoot.GetHeaderSize(), RTFHeader::kBEGIN);
+    // Write class name, object name, and title for the TFile key.
+-   fileSimple.Write(&strTFile, strTFile.GetSize());
+-   fileSimple.Write(&strFileName, strFileName.GetSize());
+-   fileSimple.Write(&strEmpty, strEmpty.GetSize());
++   fileSimple.Write(strTFile.GetData(), strTFile.GetSize());
++   fileSimple.Write(strFileName.GetData(), strFileName.GetSize());
++   fileSimple.Write(strEmpty.GetData(), strEmpty.GetSize());
+    // Write the name and title of the TNamed preceding the TFile entry.
+-   fileSimple.Write(&strFileName, strFileName.GetSize());
+-   fileSimple.Write(&strEmpty, strEmpty.GetSize());
++   fileSimple.Write(strFileName.GetData(), strFileName.GetSize());
++   fileSimple.Write(strEmpty.GetData(), strEmpty.GetSize());
+    // Will be overwritten on commit
+    fileSimple.fControlBlock->fSeekFileRecord = fileSimple.fFilePos;
+    fileSimple.Write(&fileSimple.fControlBlock->fFileRecord, fileSimple.fControlBlock->fFileRecord.GetSize());
+diff --git a/tree/ntuple/test/ntuple_minifile.cxx b/tree/ntuple/test/ntuple_minifile.cxx
+--- a/tree/ntuple/test/ntuple_minifile.cxx
++++ b/tree/ntuple/test/ntuple_minifile.cxx
+@@ -434,16 +434,40 @@
+ 
+ TEST(MiniFile, LongString)
+ {
+-   FileRaii fileGuard("test_ntuple_minifile_long_string.root");
++   // Strings longer than 254 characters are stored as a 255 marker byte followed by a 32-bit length
++   for (std::size_t len : {254u, 255u, 256u, 2000u}) {
++      SCOPED_TRACE("title length " + std::to_string(len));
++      FileRaii fileGuard("test_ntuple_minifile_long_string_title_" + std::to_string(len) + ".root");
++      const std::string title(len, 't');
+ 
+-   static constexpr const char *LongString =
+-      "This is a very long text with exactly 254 characters, which is the maximum that the RNTupleWriter can currently "
+-      "store in a TFile header. For longer strings, a length of 255 is special and means that the first length byte is "
+-      "followed by an integer length.";
+-   std::unique_ptr<TFile> file(TFile::Open(fileGuard.GetPath().c_str(), "RECREATE", LongString));
+-   auto writer = RNTupleFileWriter::Append("ntuple", *file, RNTupleWriteOptions::kDefaultMaxKeySize,
+-                                           /*isAttributesRNTuple=*/false);
++      std::uint64_t offHeader;
++      std::uint64_t offFooter;
++      {
++         std::unique_ptr<TFile> file(TFile::Open(fileGuard.GetPath().c_str(), "RECREATE", title.c_str()));
++         auto writer = RNTupleFileWriter::Append("ntuple", *file, RNTupleWriteOptions::kDefaultMaxKeySize,
++                                                 /*isAttributesRNTuple=*/false);
++         char header = 'h';
++         char footer = 'f';
++         offHeader = writer->WriteNTupleHeader(&header, 1, 1);
++         offFooter = writer->WriteNTupleFooter(&footer, 1, 1);
++         writer->Commit();
++      }
+ 
++      auto rawFile = RRawFile::Create(fileGuard.GetPath());
++      RMiniFileReader reader(rawFile.get());
++      auto ntuple = reader.GetNTuple("ntuple").Inspect();
++      EXPECT_EQ(offHeader, ntuple.GetSeekHeader());
++      EXPECT_EQ(offFooter, ntuple.GetSeekFooter());
++   }
++}
++
++TEST(MiniFile, LongNTupleNameSimple)
++{
++   FileRaii fileGuard("test_ntuple_minifile_long_ntuple_name_simple.root");
++   const std::string ntupleName(300, 'n');
++
++   RNTupleWriteOptions options;
++   auto writer = RNTupleFileWriter::Recreate(ntupleName, fileGuard.GetPath(), EContainerFormat::kTFile, options);
+    char header = 'h';
+    char footer = 'f';
+    auto offHeader = writer->WriteNTupleHeader(&header, 1, 1);
+@@ -452,9 +476,60 @@
+ 
+    auto rawFile = RRawFile::Create(fileGuard.GetPath());
+    RMiniFileReader reader(rawFile.get());
+-   auto ntuple1 = reader.GetNTuple("ntuple").Inspect();
+-   EXPECT_EQ(offHeader, ntuple1.GetSeekHeader());
+-   EXPECT_EQ(offFooter, ntuple1.GetSeekFooter());
++   auto ntuple = reader.GetNTuple(ntupleName).Inspect();
++   EXPECT_EQ(offHeader, ntuple.GetSeekHeader());
++   EXPECT_EQ(offFooter, ntuple.GetSeekFooter());
++
++   auto file = std::unique_ptr<TFile>(TFile::Open(fileGuard.GetPath().c_str(), "READ"));
++   ASSERT_TRUE(file);
++   auto anchor = std::unique_ptr<ROOT::RNTuple>(file->Get<ROOT::RNTuple>(ntupleName.c_str()));
++   ASSERT_TRUE(anchor);
++   EXPECT_TRUE(IsEqual(ntuple, RNTupleTester(*anchor).GetAnchor()));
++}
++
++TEST(MiniFile, LongNTupleNameProper)
++{
++   FileRaii fileGuard("test_ntuple_minifile_long_ntuple_name_proper.root");
++   const std::string ntupleName(300, 'n');
++
++   std::uint64_t offHeader;
++   std::uint64_t offFooter;
++   {
++      std::unique_ptr<TFile> file(TFile::Open(fileGuard.GetPath().c_str(), "RECREATE"));
++      auto writer = RNTupleFileWriter::Append(ntupleName, *file, RNTupleWriteOptions::kDefaultMaxKeySize,
++                                              /*isAttributesRNTuple=*/false);
++      char header = 'h';
++      char footer = 'f';
++      offHeader = writer->WriteNTupleHeader(&header, 1, 1);
++      offFooter = writer->WriteNTupleFooter(&footer, 1, 1);
++      writer->Commit();
++   }
++
++   auto rawFile = RRawFile::Create(fileGuard.GetPath());
++   RMiniFileReader reader(rawFile.get());
++   auto ntuple = reader.GetNTuple(ntupleName).Inspect();
++   EXPECT_EQ(offHeader, ntuple.GetSeekHeader());
++   EXPECT_EQ(offFooter, ntuple.GetSeekFooter());
++}
++
++TEST(MiniFile, KeyHeaderTooLong)
++{
++   FileRaii fileGuard("test_ntuple_minifile_key_header_too_long.root");
++   // TKey stores the key length as a signed 16-bit integer, which limits the total length of the names in a key
++   const std::string ntupleName(40000, 'n');
++
++   RNTupleWriteOptions options;
++   auto writer = RNTupleFileWriter::Recreate(ntupleName, fileGuard.GetPath(), EContainerFormat::kTFile, options);
++   char header = 'h';
++   char footer = 'f';
++   writer->WriteNTupleHeader(&header, 1, 1);
++   writer->WriteNTupleFooter(&footer, 1, 1);
++   try {
++      writer->Commit();
++      FAIL() << "key headers longer than 32767 bytes should throw";
++   } catch (const ROOT::RException &err) {
++      EXPECT_THAT(err.what(), testing::HasSubstr("TFile key header too long"));
++   }
+ }
+ 
+ TEST(MiniFile, MultiKeyBlob)
