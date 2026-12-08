@@ -23,6 +23,7 @@ class Algorithms(CMakePackage):
 
     version("main", branch="main")
     version("master", branch="master", deprecated=True)
+    version("2.3.0", sha256="81ac839bf8e306177309f45529bc27a24569f97959a76e61ad958e3266a18355")
     version("2.2.0", sha256="9ed4f4611661c7d74512ce26b5024754a73022bb83acde40381af4a2be6e741a")
     version("2.1.0", sha256="907d64eb78fcb386e4f7c2fbfd34a8290008a65eaf0b697ef3e6732621ef1b9b")
     version("2.0.0", sha256="2904f321aa6875c2b1bde458723cf9a1ba029f2949ffc799ede39449da09fb18")
