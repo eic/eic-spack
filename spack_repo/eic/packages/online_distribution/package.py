@@ -24,6 +24,7 @@ class OnlineDistribution(CMakePackage, Package):
 
     license("UNKNOWN", checked_by="wdconinc")
 
+    version("2026.12.01", sha256="b7809d8f0551210d37aad1109aea1e5b525e497f73b576637e33296c79cfe168")
     version(
         "2026.11.20", sha256="623a49373db0d48d23e72cab060a7f61dc19fb438cb92ae472564adb93d0fef9"
     )
