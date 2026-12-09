@@ -1,0 +1,24 @@
+Avoid catastrophic cancellation in G4Cons::DistanceToIn(p,v).
+
+For a track starting just outside the outer cone surface and moving
+nearly parallel to it, the positive root -b + sqrt(d) is computed as the
+difference of two nearly equal large numbers and rounds to 0. The
+navigator then enters the daughter with a zero step, the daughter finds
+the point outside, and the track bounces between the volumes until it is
+abandoned with GeomNav0003 (https://github.com/eic/epic/issues/1245).
+
+Backport of the stable form c/(-b - sqrt(d)) used in Geant4 11.5.0.
+
+--- a/source/geometry/solids/CSG/src/G4Cons.cc
++++ b/source/geometry/solids/CSG/src/G4Cons.cc
+@@ -820,7 +820,9 @@
+           {
+             if ( c <= 0 ) // second >=0
+             {
+-              sd = -b + std::sqrt(d) ;
++              // Avoid cancellation when the positive root is close to zero.
++              //
++              sd = (b > 0.) ? c/(-b - std::sqrt(d)) : -b + std::sqrt(d) ;
+               if((sd<0.0) && (sd>-halfRadTolerance)) { sd = 0.0; }
+             }
+             else  // both negative, travel away
