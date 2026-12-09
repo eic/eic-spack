@@ -18,12 +18,6 @@ class Dd4hep(BuiltinDd4hep):
 
     depends_on("g4hepem", when="+g4hepem")
 
-    # MultiPoleField: init at object creation, avoid runtime overhead
-    patch(
-        "https://github.com/AIDASoft/DD4hep/pull/1734.diff?full_index=1",
-        sha256="2814073bebc87346005f2e922e711005e32a82b6b76983d01a9bc40d0a1d8536",
-        when="@1.38",
-    )
     # fix(DDG4): create sensitive detectors in reproducible order
     patch(
         "https://github.com/AIDASoft/DD4hep/pull/1716.diff?full_index=1",
@@ -34,6 +28,12 @@ class Dd4hep(BuiltinDd4hep):
     patch(
         "https://github.com/AIDASoft/DD4hep/pull/1715.diff?full_index=1",
         sha256="c05079092ee15989c7ed075432518a23ebdfb54b90ba40b315cd8426a7c8e5ca",
+        when="@1.38",
+    )
+    # MultiPoleField: init at object creation, avoid runtime overhead
+    patch(
+        "https://github.com/AIDASoft/DD4hep/pull/1734.diff?full_index=1",
+        sha256="2814073bebc87346005f2e922e711005e32a82b6b76983d01a9bc40d0a1d8536",
         when="@1.38",
     )
     # Apply the HepMC3 event length unit to the primary vertex position
