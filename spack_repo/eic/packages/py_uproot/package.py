@@ -27,6 +27,10 @@ class PyUproot(BuiltinPyUproot):
         when="@5.5.0:5.7.1",
     )
 
+    # uproot 4 imports pkg_resources at runtime (uproot/extras.py), which was
+    # removed from setuptools in 82.0.0
+    depends_on("py-setuptools@:81", type=("build", "run"), when="@:4")
+
     def setup_build_environment(self, env):
         # python-venv adds the site-packages directory of a dependent to PYTHONPATH
         # only if it exists when the environment is set up, so it is missing while
