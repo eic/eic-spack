@@ -120,3 +120,8 @@ packages:
   edm4hep:
     require:
     - '@1:'
+
+  # FIXME: workaround ORT security issue
+  py-onnxruntime:
+    package_attributes:
+      git: 'https://github.com/eic/onnxruntime.git'

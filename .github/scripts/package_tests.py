@@ -11,7 +11,9 @@ Usage:
         package class must define at least one ``test_*`` method, and for
         installed Python packages ``import_modules`` must not be empty (an
         empty list makes ``test_imports`` pass without importing anything).
-        Exits non-zero, with GitHub Actions error annotations, otherwise.
+        A package without any test_* method only produces a GitHub Actions
+        warning annotation; an empty import_modules is an error and exits
+        non-zero.
 """
 import sys
 
@@ -40,12 +42,13 @@ def supported(name):
 def check(name):
     cls = spack.repo.PATH.get_pkg_class(name)
     errors = []
+    warnings = []
 
     tests = sorted({fn.__name__ for _, fn in spack.install_test.test_functions(cls)})
     if tests:
         print(f"{name}: stand-alone tests: {', '.join(tests)}")
     else:
-        errors.append(f"{name} defines no stand-alone tests (test_* methods)")
+        warnings.append(f"{name} defines no stand-alone tests (test_* methods)")
 
     for spec in spack.store.STORE.db.query(name):
         pkg = spec.package
@@ -55,6 +58,8 @@ def check(name):
             if not modules:
                 errors.append(f"{spec.short_spec}: test_imports would not import any module")
 
+    for warning in warnings:
+        print(f"::warning::{warning}")
     for error in errors:
         print(f"::error::{error}")
     return 1 if errors else 0

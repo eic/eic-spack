@@ -25,6 +25,12 @@ class OnlineDistribution(CMakePackage, Package):
     license("UNKNOWN", checked_by="wdconinc")
 
     version(
+        "2026.12.01", sha256="b7809d8f0551210d37aad1109aea1e5b525e497f73b576637e33296c79cfe168"
+    )
+    version(
+        "2026.11.20", sha256="623a49373db0d48d23e72cab060a7f61dc19fb438cb92ae472564adb93d0fef9"
+    )
+    version(
         "2026.11.18", sha256="51dc4de2c56ca0635e4d66f73fe9797a84727f89fc3a545075b0cbbf3551fb97"
     )
     version(
@@ -91,6 +97,8 @@ class OnlineDistribution(CMakePackage, Package):
 
     def setup_run_environment(self, env):
         env.set("ONLINE_MAIN", self.prefix)
+        env.prepend_path("ROOT_INCLUDE_PATH", self.prefix.include.Event)
+        env.prepend_path("ROOT_INCLUDE_PATH", self.prefix.include.pmonitor)
 
     def test_dlist(self):
         """list the packets in one event from the built-in test stream"""

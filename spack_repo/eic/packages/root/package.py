@@ -10,6 +10,15 @@ class Root(BuiltinRoot):
     version("6.32.12", sha256="2e41968aeb0406ee31c30af9c046143099b251846e0839cb04f4e960c7893e19")
     version("6.32.10", sha256="5a896804ec153685e8561adaa4e546b708139c484280aa6713a0a178f5b7f98b")
 
+    # [RF] Declare CudaInterface Deleter specializations
+    patch("fix-cuda-deleter-specialization-v6-40.patch", when="@6.32.02:6.40")
+    # [ntuple] Support long strings in RMiniFile
+    patch(
+        "https://github.com/root-project/root/pull/24238.patch?full_index=1",
+        sha256="aea7bbeaaffbe14b3a0f141ae59f2fa6221bf3915c094f5fd91f3a7ce5eeb4db",
+        when="@6.42.00",
+    )
+    patch("fix-rminifile-long-strings-v6-40.patch", when="@6.40")
     # [geom] Fix tessellated closure checks after initialization
     patch(
         "https://github.com/root-project/root/pull/22457.patch?full_index=1",

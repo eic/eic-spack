@@ -23,11 +23,13 @@ class Eicrecon(CMakePackage):
     maintainers = ["wdconinc"]
 
     version("main", branch="main")
+    version("1.44.0", sha256="70352db454b35d4e6811cd8d47df20fbb5900a4d68dbc2ee9aa6e5bfb870abd7")
     version("1.43.0", sha256="75bc207db4803c57b13994d0fe2def3088b68fafa0e6bb962a19ed1db156805f")
     version("1.42.0", sha256="ccbc0c087442b3f497500363fec4769c167ac2d36106314e058752dbe7365a4c")
     version("1.41.0", sha256="472e6b3185a8832c572f4715346396ff6eb0b6bfe4fb00960fd82f3104044b6e")
     version("1.40.1", sha256="9e5fafdc1cfb898ea5cbf272b55d818c3654029b9e88aff6011f7ff9d6a8c6af")
     version("1.40.0", sha256="d5ac2bbe17093941f69e819aaa70987166a3ad838561319366da05a33cccee78")
+    version("1.39.5", sha256="b8ccd454e696fdb83c882de114a5179866e03507f12f2d3d7c3ec93a8310b5df")
     version("1.39.4", sha256="ae3d4aeabd0bdec496726a480b26ab3076f4f299d9ec60f7a0f64720e3f2c37c")
     version("1.39.3", sha256="22c397064a29a7fce5b6ed96727efea9389bf4f4cc23528dd3c93afddc1fbf1e")
     version("1.39.2", sha256="9068425ba5f1a778efab2930fad8b37c81171e34d764b7f93e70fe9bd56cb4b6")

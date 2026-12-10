@@ -1,0 +1,85 @@
+diff --git a/roofit/batchcompute/src/CudaInterface.cu b/roofit/batchcompute/src/CudaInterface.cu
+index 34a8c1c..d98d3f8 100644
+--- a/roofit/batchcompute/src/CudaInterface.cu
++++ b/roofit/batchcompute/src/CudaInterface.cu
+@@ -29,6 +29,19 @@ inline static void __checkCudaErrors(cudaError_t error, std::string func, std::s
+ namespace RooBatchCompute {
+ namespace CudaInterface {
+ 
++template <>
++void Deleter<DeviceMemory>::operator()(void *ptr)
++{
++   ERRCHECK(::cudaFree(ptr));
++   ptr = nullptr;
++}
++template <>
++void Deleter<PinnedHostMemory>::operator()(void *ptr)
++{
++   ERRCHECK(::cudaFreeHost(ptr));
++   ptr = nullptr;
++}
++
+ DeviceMemory::DeviceMemory(std::size_t n, std::size_t typeSize) : _size{n}
+ {
+    void *ret;
+@@ -43,15 +56,11 @@ PinnedHostMemory::PinnedHostMemory(std::size_t n, std::size_t typeSize) : _size{
+ }
+ 
+ template <>
+-void Deleter<DeviceMemory>::operator()(void *ptr)
+-{
+-   ERRCHECK(::cudaFree(ptr));
+-   ptr = nullptr;
+-}
+-template <>
+-void Deleter<PinnedHostMemory>::operator()(void *ptr)
++void Deleter<CudaEvent>::operator()(void *ptr)
+ {
+-   ERRCHECK(::cudaFreeHost(ptr));
++   auto event = reinterpret_cast<cudaEvent_t *>(ptr);
++   ERRCHECK(cudaEventDestroy(*event));
++   delete event;
+    ptr = nullptr;
+ }
+ 
+@@ -69,15 +78,6 @@ CudaEvent::CudaEvent(bool forTiming)
+    _ptr.reset(event);
+ }
+ 
+-template <>
+-void Deleter<CudaEvent>::operator()(void *ptr)
+-{
+-   auto event = reinterpret_cast<cudaEvent_t *>(ptr);
+-   ERRCHECK(cudaEventDestroy(*event));
+-   delete event;
+-   ptr = nullptr;
+-}
+-
+ template <>
+ void Deleter<CudaStream>::operator()(void *ptr)
+ {
+diff --git a/roofit/batchcompute/src/CudaInterface.h b/roofit/batchcompute/src/CudaInterface.h
+index cf4a688..a08fd7e 100644
+--- a/roofit/batchcompute/src/CudaInterface.h
++++ b/roofit/batchcompute/src/CudaInterface.h
+@@ -35,6 +35,20 @@ struct Deleter {
+    void operator()(void *ptr);
+ };
+ 
++class CudaEvent;
++class CudaStream;
++class DeviceMemory;
++class PinnedHostMemory;
++
++template <>
++void Deleter<CudaEvent>::operator()(void *ptr);
++template <>
++void Deleter<CudaStream>::operator()(void *ptr);
++template <>
++void Deleter<DeviceMemory>::operator()(void *ptr);
++template <>
++void Deleter<PinnedHostMemory>::operator()(void *ptr);
++
+ /// \endcond
+ 
+ /*

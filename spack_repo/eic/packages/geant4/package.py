@@ -31,6 +31,10 @@ class Geant4(BuiltinGeant4):
     # Fix theta-cone-parallel bug in G4Sphere
     patch("G4Sphere-theta-cone-parallel.patch", when="@:11.4.1")
 
+    # Fix cancellation in G4Cons::DistanceToIn causing stuck tracks
+    # (https://github.com/eic/epic/issues/1245, fixed in 11.5.0)
+    patch("G4Cons-DistanceToIn-cancellation.patch", when="@11.2:11.4")
+
     # Fix dimensionally inconsistent in-triangle tolerance in G4TriangularFacet
     # (https://github.com/Geant4/geant4/pull/125, adapted to released formatting)
     patch("G4TriangularFacet-tolerance.patch", when="@:11.4.3")
