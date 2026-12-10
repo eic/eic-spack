@@ -26,3 +26,12 @@ class PyUproot(BuiltinPyUproot):
         sha256="094390ad52b3e28dc6c91a93b855b3ffe2e460adaf79f877b8389cfd28599aa0",
         when="@5.5.0:5.7.1",
     )
+
+    def setup_build_environment(self, env):
+        # python-venv adds the site-packages directory of a dependent to PYTHONPATH
+        # only if it exists when the environment is set up, so it is missing while
+        # the package itself is built and the install-time test_imports fails with
+        # "No module named 'uproot'"
+        venv = self.spec["python-venv"].package
+        for directory in {venv.platlib, venv.purelib}:
+            env.prepend_path("PYTHONPATH", join_path(self.prefix, directory))
