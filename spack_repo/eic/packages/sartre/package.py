@@ -17,7 +17,7 @@ class Sartre(CMakePackage):
     list_url = "https://github.com/tobiastoll/sartre/releases"
     git = "https://github.com/tobiastoll/sartre.git"
 
-    maintainers = ["wdconinc"]
+    maintainers = ["kkauder"]
 
     tags = ["eic"]
 
