@@ -1,4 +1,13 @@
 packages:
+  # Prefer a consistent target so CI buildcache artifacts remain ABI
+  # compatible across mixed GitHub runner microarchitectures. Use a target
+  # preference, not "prefer:" or "require:": requirements cannot be met by
+  # the external compilers (registered with the generic family target), and
+  # "prefer:" counts toward the highest-priority "requirement weight", so
+  # the solver would pick older package versions to avoid compilers (e.g.
+  # py-uproot@4 on macOS to avoid gcc for Fortran).
+  all:
+    target: [x86_64_v3]
   # Require openblas for blas/lapack on Linux. Spack's own default already
   # prefers openblas, but "prefer"/"providers" preferences are only applied
   # when the concretizer decides to build a spec fresh - they are not

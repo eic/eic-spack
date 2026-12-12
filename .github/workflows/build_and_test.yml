@@ -151,6 +151,18 @@ jobs:
         with:
           spack_ref: develop
 
+      - name: Patch Spack
+        run: |
+          # Apply local fixes to Spack itself; a patch is skipped once upstream has it
+          SPACK_ROOT=$(spack location --spack-root)
+          for patch in ${GITHUB_WORKSPACE}/eic-spack/.github/patches/spack/*.patch; do
+            if git -C ${SPACK_ROOT} apply --reverse --check ${patch} 2>/dev/null; then
+              echo "Already applied: $(basename ${patch})"
+            else
+              git -C ${SPACK_ROOT} apply --verbose ${patch}
+            fi
+          done
+
       - name: Add package repositories
         run: |
           spack repo add ${GITHUB_WORKSPACE}/key4hep-spack
@@ -264,6 +276,18 @@ jobs:
         uses: spack/setup-spack@v3
         with:
           spack_ref: develop
+
+      - name: Patch Spack
+        run: |
+          # Apply local fixes to Spack itself; a patch is skipped once upstream has it
+          SPACK_ROOT=$(spack location --spack-root)
+          for patch in ${GITHUB_WORKSPACE}/eic-spack/.github/patches/spack/*.patch; do
+            if git -C ${SPACK_ROOT} apply --reverse --check ${patch} 2>/dev/null; then
+              echo "Already applied: $(basename ${patch})"
+            else
+              git -C ${SPACK_ROOT} apply --verbose ${patch}
+            fi
+          done
 
       - name: Add package repositories
         run: |
