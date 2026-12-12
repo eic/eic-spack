@@ -31,7 +31,7 @@ class Sartre(CMakePackage):
         default=True,
         description="Build inclusive diffraction event generation (requires Pythia8)",
     )
-    variant("multithreaded", default=True, description="Build in multithreaded mode")
+    variant("multithreaded", default=False, description="Build in multithreaded mode")
     variant("openmp", default=False, description="Enable OpenMP in table generation")
     variant("tools", default=True, description="Build table command-line tools")
 
