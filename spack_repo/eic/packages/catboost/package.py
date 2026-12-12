@@ -219,11 +219,16 @@ class Catboost(CMakePackage, CudaPackage, PythonExtension):
             ]
             if spec.satisfies("+hnsw"):
                 build_options.append("--with-hnsw")
+            try:
+                pip_args = PythonPipBuilder.std_args()
+            except TypeError:
+                # spack-packages before spack/spack-packages#7482 take the package
+                pip_args = PythonPipBuilder.std_args(self)
             with working_dir(join_path(self.stage.source_path, "catboost", "python-package")):
                 python(
                     "-m",
                     "pip",
-                    *PythonPipBuilder.std_args(self),
+                    *pip_args,
                     f"--prefix={prefix}",
                     f"--config-settings=--build-option={' '.join(build_options)}",
                     ".",

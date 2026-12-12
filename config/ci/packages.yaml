@@ -100,6 +100,15 @@ packages:
       - libGLX.so.*
       - libOpenGL.so.*
       - libGLU.so.*
+  # py-llvmlite links the external (Debian) LLVM statically, which brings in
+  # the system z3, zlib and zstd that LLVM was built with; LLVM's exported
+  # CMake targets reference the system copies, so they cannot come from Spack.
+  py-llvmlite:
+    package_attributes:
+      unresolved_libraries:
+      - libz.so.*
+      - libzstd.so.*
+      - libz3.so.*
   mesa:
     require:
     - ~llvm
