@@ -70,4 +70,8 @@ if __name__ == "__main__":
     if len(sys.argv) != 3 or sys.argv[1] not in commands:
         print(__doc__, file=sys.stderr)
         sys.exit(2)
-    sys.exit(commands[sys.argv[1]](sys.argv[2]))
+    # Only raise SystemExit on failure: under `spack python` it propagates
+    # through spack's main and prints a backtrace when SPACK_BACKTRACE is set
+    rc = commands[sys.argv[1]](sys.argv[2])
+    if rc:
+        sys.exit(rc)
