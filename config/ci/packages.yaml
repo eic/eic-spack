@@ -1,19 +1,19 @@
 packages:
   c:
     require:
-    - spec: gcc@14.2.0
+    - spec: gcc@14
       when: platform=linux
     - spec: apple-clang@21
       when: platform=darwin
   cxx:
     require:
-    - spec: gcc@14.2.0
+    - spec: gcc@14
       when: platform=linux
     - spec: apple-clang@21
       when: platform=darwin
   fortran:
     require:
-    - spec: gcc@14.2.0
+    - spec: gcc@14
       when: platform=linux
     - spec: apple-clang@21
       when: platform=darwin
@@ -100,6 +100,13 @@ packages:
       - libGLX.so.*
       - libOpenGL.so.*
       - libGLU.so.*
+  # The external clang on the Ubuntu runners has no OpenMP headers (no
+  # libomp-dev), so numba's OpenMP thread pool (omppool.cpp, always built with
+  # -fopenmp on Linux) only compiles with gcc.
+  py-numba:
+    require:
+    - spec: "%c,cxx=gcc"
+      when: platform=linux
   # py-llvmlite links the external (Debian) LLVM statically, which brings in
   # the system z3, zlib and zstd that LLVM was built with; LLVM's exported
   # CMake targets reference the system copies, so they cannot come from Spack.
