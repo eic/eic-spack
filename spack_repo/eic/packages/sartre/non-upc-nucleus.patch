@@ -1,0 +1,25 @@
+diff --git a/src/CrossSection.cpp b/src/CrossSection.cpp
+index 916bd3c..f1a7208 100644
+--- a/src/CrossSection.cpp
++++ b/src/CrossSection.cpp
+@@ -45,11 +45,15 @@ CrossSection::CrossSection(TableCollection* tc, TableCollection* ptc)
+     mVmMass = vectorMesonPDG->Mass();
+     mCheckKinematics = true;
+     mCrossSectionRatioLT = 0;
+-    double R_A1=mPhotonFlux.nucleusUPC()->radius(); //fm
+-    double R_A2=mPhotonFlux.nucleus()->radius(); //fm
+-    mBmin = R_A1 + R_A2;  // radius cutoff (fm)
+-    mZ1=mPhotonFlux.nucleusUPC()->Z();
+-    mZ2=mPhotonFlux.nucleus()->Z();
++    mBmin = 0;
++    mZ1 = mZ2 = 0;
++    if (mSettings->UPC()) {  // PhotonFlux creates its nuclei in UPC mode only
++        double R_A1=mPhotonFlux.nucleusUPC()->radius(); //fm
++        double R_A2=mPhotonFlux.nucleus()->radius(); //fm
++        mBmin = R_A1 + R_A2;  // radius cutoff (fm)
++        mZ1=mPhotonFlux.nucleusUPC()->Z();
++        mZ2=mPhotonFlux.nucleus()->Z();
++    }
+ }
+ 
+ CrossSection::~CrossSection() {/* no op */ }
