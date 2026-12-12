@@ -52,6 +52,8 @@ class Simphony(CMakePackage, CudaPackage):
     depends_on("openssl")
     depends_on("plog")
     depends_on("python")
+    # the charged/multi-GPU integration tests import numpy
+    depends_on("py-numpy", type="test", when="@0.10:")
 
     conflicts("~cuda", msg="This package requires CUDA")
     conflicts("platform=darwin", msg="CUDA and OptiX are not available on macOS")
@@ -73,6 +75,7 @@ class Simphony(CMakePackage, CudaPackage):
         r"CSGTest\.(CSGPrimImpTest|CUTest)",
         r"Setup\.SimphonyInputPhotons",
         r"QUDARapTest\.(QRngTest|QSimCreateTest|QUTest|QTexMakerTest|QTexLookupTest)",
+        r"QUDARapTest\.(QEvtFinalMergeErrorTest|QTexRecoveryTest|QComponentRegistryTest)",
         r"QUDARapTest\.QEvt_Lifecycle_Test\..*",
         r"CSGOptiXTest\.CSGOptiXHelpersTest",
         r"Integration\.simg4ox\.(raindrop|dune_mock_wls_detector_box|opticks_two_spheres)",
@@ -80,6 +83,12 @@ class Simphony(CMakePackage, CudaPackage):
         r"Integration\.simg4ox\.(drich_.*|zero_genstep_profile)",
         r"Integration\.simg4ox_(multievent|multithread)",
         r"Integration\.simg4ox_rng_rebuild\.(on|off|counts_match|hits_match)",
+        r"Integration\.(GPUCerenkov|GPURaytrace)\.repeated_runs\..*",
+        r"Integration\.simg4ox\.(finite_rise_time|particle_stacking_rejected)",
+        r"Integration\.simg4ox_(charged_mt|charged_threads|compact_hits)\..*",
+        r"Integration\.simg4ox_(native_multi_gpu|multi_gpu|gpu_failure)\..*",
+        r"Integration\.simg4ox_serial_control",
+        r"Simphony\.GpuWorkerProtocol\..*",
     ]
 
     def setup_build_environment(self, env):
