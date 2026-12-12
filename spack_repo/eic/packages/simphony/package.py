@@ -59,6 +59,11 @@ class Simphony(CMakePackage, CudaPackage):
     # SPM.cu uses std::cerr without including <iostream>; newer CUDA (13.x)
     # no longer provides it transitively through the thrust headers
     patch("simphony-spm-include-iostream.patch", when="@:0.9")
+    patch(
+        "https://github.com/BNLNPPS/simphony/pull/473.patch?full_index=1",
+        sha256="3b02e23f7d3a82b95d6bd97a5a18c95023d8ca91f3b6a251b8126ffd7ecf6999",
+        when="@0.10.0",
+    )
 
     # Build-time tests that need a CUDA device; they fail on hosts without an
     # NVIDIA GPU (e.g. CI runners) and are skipped there. Setup.SimphonyInputPhotons
