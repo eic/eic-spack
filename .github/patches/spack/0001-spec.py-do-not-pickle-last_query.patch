@@ -1,0 +1,70 @@
+From 3991813d8b97590b7f453dc5b0e2f3ee9ae8bed5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 11 Dec 2026 22:17:48 +0000
+Subject: [PATCH] spec.py: do not pickle last_query
+
+`Spec.__getitem__` stores `last_query = QueryState(..., parent=self)` on
+the dependency it returns. Since `__getstate__` keeps it, pickling a
+spec also pickles the spec that last queried it, together with that
+spec's subdag. On unpickling, those dependents are restored before the
+spec itself, and their `__setstate__` adds their edges to its
+`_dependents`. With two dependents of the same name, sorting the edges
+reads the name of the not yet restored spec and fails with
+`AttributeError: 'Spec' object has no attribute 'name'`.
+
+This breaks `--autopush` to OCI build caches, where specs are pickled
+to the upload workers.
+
+`last_query` was dropped in `__getstate__` by #51815, and the lines
+were removed together with `SpecBuildInterface` in #52869.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_019qEz4vXn8Bsi2sDuxx6sBF
+---
+ lib/spack/spack/spec.py           |  3 +++
+ lib/spack/spack/test/spec_yaml.py | 15 +++++++++++++++
+ 2 files changed, 18 insertions(+)
+
+diff --git a/lib/spack/spack/spec.py b/lib/spack/spack/spec.py
+index e092406..c7ef918 100644
+--- a/lib/spack/spack/spec.py
++++ b/lib/spack/spack/spec.py
+@@ -5060,6 +5060,9 @@ def __getstate__(self):
+         state.pop("_package", None)
+         # As with to_dict, do not include dependents. This avoids serializing more than intended.
+         state.pop("_dependents", None)
++        # last_query holds a reference to the spec that queried this one, which would pull its
++        # dependents into the pickle and restore them before this spec is restored.
++        state.pop("last_query", None)
+ 
+         return state
+ 
+diff --git a/lib/spack/spack/test/spec_yaml.py b/lib/spack/spack/test/spec_yaml.py
+index 443ab74..1418bc2 100644
+--- a/lib/spack/spack/test/spec_yaml.py
++++ b/lib/spack/spack/test/spec_yaml.py
+@@ -524,6 +524,21 @@ def test_pickle_roundtrip_for_abstract_specs(spec_str):
+     assert str(s) == str(t)
+ 
+ 
++def test_pickle_does_not_include_last_query():
++    """Tests that pickling a spec does not pickle the spec that last queried it. Unpickling would
++    otherwise restore that spec's dependents before the spec itself, and fail sorting the edges
++    of two dependents with the same name."""
++    r, p1, p2, x = Spec("r"), Spec("p@1"), Spec("p@2"), Spec("x")
++    for parent, child in [(r, p1), (r, p2), (p1, x), (p2, x)]:
++        parent.add_dependency_edge(child, depflag=dt.LINK, virtuals=())
++    # What r["x"] does on a concrete spec
++    x.last_query = spack.spec.QueryState(name="x", extra_parameters=[], isvirtual=False, parent=r)
++
++    t = pickle.loads(pickle.dumps(x))
++    assert t == x
++    assert t.last_query is None
++
++
+ @pytest.mark.parametrize(
+     "spec_str",
+     [
+-- 
+2.43.0
+
