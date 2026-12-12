@@ -229,14 +229,21 @@ class Catboost(CMakePackage, CudaPackage, PythonExtension):
                     ".",
                 )
 
-    def _train_model(self):
+    def check(self):
+        # Upstream's CMake registers its unit tests with CTest, but only the
+        # targets in build_targets are built, so `ninja test` would fail on
+        # missing executables. Instead, train a model with the built CLI.
+        with working_dir(join_path(self.build_directory, "spack-check"), create=True):
+            self._train_model(join_path(self.build_directory, "catboost", "app", "catboost"))
+
+    def _train_model(self, catboost=None):
         """Train a small model with the command line tool, return the model path"""
         # Default input format: first column is the label, the others are features
         with open("train.tsv", "w", encoding="utf-8") as f:
             for i in range(100):
                 x, y = (i * 7) % 10, (i * 3) % 10
                 f.write(f"{int(x + y > 9)}\t{x}\t{y}\n")
-        catboost = which(self.prefix.bin.catboost, required=True)
+        catboost = Executable(catboost or self.prefix.bin.catboost)
         catboost(
             "fit",
             "--learn-set",
