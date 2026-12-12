@@ -191,7 +191,24 @@ jobs:
           spack buildcache keys --install --trust
 
       - name: Find compilers
-        run: spack compiler find
+        run: |
+          # Debian/Ubuntu install each LLVM version under /usr/lib/llvm-NN and
+          # only link the versioned compilers (clang-NN) into /usr/bin. Detected
+          # from /usr/bin, the llvm externals all get prefix /usr, whose
+          # llvm-config and CMake config belong to the default LLVM version, so
+          # dependents of a non-default libllvm (e.g. py-llvmlite) build against
+          # the wrong LLVM. Register the versioned prefixes first; the generic
+          # search below then does not add the same compilers again.
+          llvm_bins=()
+          for bin in /usr/lib/llvm-*/bin; do
+            if [ -x "${bin}/clang" ]; then
+              llvm_bins+=("${bin}")
+            fi
+          done
+          if [ ${#llvm_bins[@]} -gt 0 ]; then
+            spack compiler find "${llvm_bins[@]}"
+          fi
+          spack compiler find
 
       - name: Create environment from spack.yaml
         run: |
@@ -328,7 +345,24 @@ jobs:
 
       - name: Find compilers
         if: steps.platform.outputs.supported == 'true'
-        run: spack compiler find
+        run: |
+          # Debian/Ubuntu install each LLVM version under /usr/lib/llvm-NN and
+          # only link the versioned compilers (clang-NN) into /usr/bin. Detected
+          # from /usr/bin, the llvm externals all get prefix /usr, whose
+          # llvm-config and CMake config belong to the default LLVM version, so
+          # dependents of a non-default libllvm (e.g. py-llvmlite) build against
+          # the wrong LLVM. Register the versioned prefixes first; the generic
+          # search below then does not add the same compilers again.
+          llvm_bins=()
+          for bin in /usr/lib/llvm-*/bin; do
+            if [ -x "${bin}/clang" ]; then
+              llvm_bins+=("${bin}")
+            fi
+          done
+          if [ ${#llvm_bins[@]} -gt 0 ]; then
+            spack compiler find "${llvm_bins[@]}"
+          fi
+          spack compiler find
 
       - name: Show package info
         if: steps.platform.outputs.supported == 'true'
