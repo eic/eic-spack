@@ -25,6 +25,7 @@ class Simphony(CMakePackage, CudaPackage):
     tags = ["eic"]
 
     version("main", branch="main")
+    version("0.10.0", sha256="cc8f4890f934f73c29c8d54ac0c5a165a581b6c942e79d348ddd1936a3c3761b")
     version("0.9.0", sha256="7f2afd0bcfa4c3dfaf1e291571fb1b9590e0ce48939e93251647136a315291fa")
     version("0.8.0", sha256="36a15510b02fcab86b2c2b229e2d1362d016b96871e66c713fe3480a3ea87f6f")
     version("0.7.0", sha256="60bb96928f7217befae175d6c4f8c8143535ad526de50f44fb1d41e8ab4fea9a")
@@ -51,6 +52,8 @@ class Simphony(CMakePackage, CudaPackage):
     depends_on("openssl")
     depends_on("plog")
     depends_on("python")
+    # the charged/multi-GPU integration tests import numpy
+    depends_on("py-numpy", type="test", when="@0.10:")
 
     conflicts("~cuda", msg="This package requires CUDA")
     conflicts("platform=darwin", msg="CUDA and OptiX are not available on macOS")
@@ -58,6 +61,11 @@ class Simphony(CMakePackage, CudaPackage):
     # SPM.cu uses std::cerr without including <iostream>; newer CUDA (13.x)
     # no longer provides it transitively through the thrust headers
     patch("simphony-spm-include-iostream.patch", when="@:0.9")
+    patch(
+        "https://github.com/BNLNPPS/simphony/pull/473.patch?full_index=1",
+        sha256="3b02e23f7d3a82b95d6bd97a5a18c95023d8ca91f3b6a251b8126ffd7ecf6999",
+        when="@0.10.0",
+    )
 
     # Build-time tests that need a CUDA device; they fail on hosts without an
     # NVIDIA GPU (e.g. CI runners) and are skipped there. Setup.SimphonyInputPhotons
@@ -67,6 +75,7 @@ class Simphony(CMakePackage, CudaPackage):
         r"CSGTest\.(CSGPrimImpTest|CUTest)",
         r"Setup\.SimphonyInputPhotons",
         r"QUDARapTest\.(QRngTest|QSimCreateTest|QUTest|QTexMakerTest|QTexLookupTest)",
+        r"QUDARapTest\.(QEvtFinalMergeErrorTest|QTexRecoveryTest|QComponentRegistryTest)",
         r"QUDARapTest\.QEvt_Lifecycle_Test\..*",
         r"CSGOptiXTest\.CSGOptiXHelpersTest",
         r"Integration\.simg4ox\.(raindrop|dune_mock_wls_detector_box|opticks_two_spheres)",
@@ -74,6 +83,12 @@ class Simphony(CMakePackage, CudaPackage):
         r"Integration\.simg4ox\.(drich_.*|zero_genstep_profile)",
         r"Integration\.simg4ox_(multievent|multithread)",
         r"Integration\.simg4ox_rng_rebuild\.(on|off|counts_match|hits_match)",
+        r"Integration\.(GPUCerenkov|GPURaytrace)\.repeated_runs\..*",
+        r"Integration\.simg4ox\.(finite_rise_time|particle_stacking_rejected)",
+        r"Integration\.simg4ox_(charged_mt|charged_threads|compact_hits)\..*",
+        r"Integration\.simg4ox_(native_multi_gpu|multi_gpu|gpu_failure)\..*",
+        r"Integration\.simg4ox_serial_control",
+        r"Simphony\.GpuWorkerProtocol\..*",
     ]
 
     def setup_build_environment(self, env):
