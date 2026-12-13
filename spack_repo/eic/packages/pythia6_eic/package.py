@@ -44,7 +44,7 @@ class Pythia6Eic(CMakePackage):
     # (MSTP(52)=1, as in the early science cards) read no LHAPDF set
     depends_on("lhapdf")
 
-    # ROOT only for the (not built) c++ wrappers, nanocernlib detection,
+    # ROOT only for the (not built) c++ wrappers, an error without nanocernlib,
     # LHAPDF link flags as an option, libPythia6.so as an option, and a
     # STRUCTA that stops for LHAPDF6, which has none (nuclear PDFs)
     patch("cmake.patch", when="@1.3.0")
