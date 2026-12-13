@@ -1,0 +1,100 @@
+diff -ruN a/CMakeLists.txt b/CMakeLists.txt
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -26,6 +26,10 @@
+ 
+ # Build or not to build tests
+ option(BUILD_CPP "Build c++ wrappers" OFF)
++option(BUILD_TPYTHIA6 "Build libPythia6.so, the replacement of the library ROOT's TPythia6 loads" ON)
++option(STRUCTA_STUB "Provide a STRUCTA that stops: nuclear PDFs need LHAPDF5" OFF)
++set(LHAPDF_LIBRARIES "-L$ENV{LHAPDF} -L$ENV{LHAPDF}/lib -L$ENV{LHAPDF5} -L$ENV{LHAPDF5}/lib -lLHAPDF"
++    CACHE STRING "Link flags for LHAPDF (LHAGLUE interface)")
+ 
+ project(PYTHIA-RAD-CORR Fortran C CXX)
+ 
+@@ -56,6 +60,8 @@
+ # Updated by K. Smith (ksmith37@nd.edu) to properly handle
+ #  dependencies in ROOT_GENERATE_DICTIONARY
+ 
++# ROOT is used by the c++ wrappers only
++if(BUILD_CPP)
+ message (STATUS "Looking for ROOT...")
+ find_package(ROOT)
+ 
+@@ -75,6 +81,7 @@
+     set(CMAKE_CXX_STANDARD 11)
+   ENDIF()
+ ENDIF()
++endif()
+ 
+ # - Try to find CERNLIB
+ # Once done this will define
+@@ -85,7 +92,7 @@
+ find_package(CERNLIB)
+ if ( NOT CERNLIB_FOUND )
+   find_package(nanocernlib)
+-  if(NOT ${nanocernlib_LIBRARIES})
++  if(NOT nanocernlib_FOUND)
+     message (FATAL_ERROR "Couldn't find CERNLIB or NANOCERNLIB")
+   else()
+     message(STATUS "Using nanocernlib at ${NANOCERNLIB_INCLUDE_DIR}")
+@@ -120,6 +127,11 @@
+ # Additional sources for radiative corrections
+ FILE(GLOB RADCORR_SOURCE src/radcorr/*.f)
+ 
++# LHAPDF6 has no STRUCTA (nuclear PDFs, called for nuclear beams only)
++if(STRUCTA_STUB)
++  list(APPEND PYTHIA_SOURCE src/stubs/structa.f)
++endif()
++
+ 
+ # Organize into "object" library to avoid double compilation
+ add_library(
+@@ -144,12 +156,13 @@
+ # Side note: This driver uses a very common fortran extension that
+ # produces warnings in gfortran
+ add_executable(pythia6-eic src/drivers/pythia6-eic.f)
+-target_link_libraries(pythia6-eic pythia6-eicmod -L$ENV{LHAPDF} -L$ENV{LHAPDF}/lib -lLHAPDF ${CERNLIB_LIBRARIES} )
++target_link_libraries(pythia6-eic pythia6-eicmod ${LHAPDF_LIBRARIES} ${CERNLIB_LIBRARIES} )
+ 
+ # Build ROOT interface
+ # Additional sources for radiative corrections
+ # ROOT will not pick up this library if we change the name
+ # So be carefull, if you install another pythia this may get overwritten
++if(BUILD_TPYTHIA6)
+ add_library(
+   Pythia6
+   SHARED
+@@ -160,7 +173,8 @@
+   )
+ 
+ # target_link_libraries(Pythia6 -L${CERNLIB_LIBRARY_DIR} -lpacklib -lmathlib  -lpacklib -lmathlib -lkernlib -L$ENV{LHAPDF5} -L$ENV{LHAPDF5}/lib -lLHAPDF )
+-target_link_libraries(Pythia6 -L$ENV{LHAPDF5} -L$ENV{LHAPDF5}/lib -lLHAPDF ${CERNLIB_LIBRARIES} )
++target_link_libraries(Pythia6 ${LHAPDF_LIBRARIES} ${CERNLIB_LIBRARIES} )
++endif()
+ ## Note: here, too, we're linking against LHAPDF directly
+ ## That is not strictly necessary.
+ ## One could also use
+@@ -183,7 +197,10 @@
+ 
+ ## Install headers, libraries, executables
+ INSTALL(DIRECTORY ${CMAKE_SOURCE_DIR}/include/pythia-radcorr DESTINATION include )
+-INSTALL(TARGETS pythia6-eicmod Pythia6 DESTINATION lib )
++INSTALL(TARGETS pythia6-eicmod DESTINATION lib )
++if(BUILD_TPYTHIA6)
++  INSTALL(TARGETS Pythia6 DESTINATION lib )
++endif()
+ INSTALL(TARGETS pythia6-eic DESTINATION bin )
+ ## For backward compatibility, symlink to the new executable
+ INSTALL(
+diff -ruN a/src/stubs/structa.f b/src/stubs/structa.f
+--- /dev/null
++++ b/src/stubs/structa.f
+@@ -0,0 +1,7 @@
++C...Stands in for the STRUCTA of LHAPDF5 (LHAGLUE), which LHAPDF6 does
++C...not have. PYPDFU calls it for nuclear beams with nuclear PDFs.
++      SUBROUTINE STRUCTA(X,Q,A,UPV,DNV,USEA,DSEA,STR,CHM,BOT,TOP,GLU)
++      IMPLICIT DOUBLE PRECISION (A-H,O-Z)
++      WRITE(*,*) 'STRUCTA: nuclear PDFs need a build with LHAPDF5'
++      STOP 1
++      END
