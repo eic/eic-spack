@@ -17,7 +17,7 @@ class Pythia6Eic(CMakePackage):
 
     homepage = "https://gitlab.com/eic/mceg/PYTHIA-RAD-CORR"
     url = (
-        "https://gitlab.com/eic/mceg/PYTHIA-RAD-CORR/-/archive/1.3.0/PYTHIA-RAD-CORR-1.3.0.tar.gz"
+        "https://gitlab.com/eic/mceg/PYTHIA-RAD-CORR/-/archive/1.3.1/PYTHIA-RAD-CORR-1.3.1.tar.gz"
     )
     list_url = "https://gitlab.com/eic/mceg/PYTHIA-RAD-CORR/-/tags"
     git = "https://gitlab.com/eic/mceg/PYTHIA-RAD-CORR.git"
@@ -26,7 +26,7 @@ class Pythia6Eic(CMakePackage):
 
     tags = ["eic"]
 
-    version("1.3.0", sha256="ac08b2ef65e2c04939d810e172639af826bed7ebf08c23b97bc067d14a62e06a")
+    version("1.3.1", sha256="1c81bca69269f39e6dce444eb66334daab0cc94ed0a520e7972e4f9b5532d028")
 
     variant(
         "tpythia6",
@@ -44,20 +44,26 @@ class Pythia6Eic(CMakePackage):
     # (MSTP(52)=1, as in the early science cards) read no LHAPDF set
     depends_on("lhapdf")
 
-    # ROOT only for the (not built) c++ wrappers, an error without nanocernlib,
-    # LHAPDF link flags as an option, libPythia6.so as an option, and a
-    # STRUCTA that stops for LHAPDF6, which has none (nuclear PDFs)
-    patch("cmake.patch", when="@1.3.0")
+    def patch(self):
+        # PYPDFU calls STRUCTA for nuclear beams with nuclear PDFs (EPS09).
+        # LHAPDF6 has none, and the one of nanocernlib (PDFLIB) would be
+        # linked after a setup through LHAPDF: stop with a message instead.
+        if self.spec.satisfies("^lhapdf@6:"):
+            with open(join_path("src", "pythia", "structa_stub.f"), "w") as stub:
+                stub.write(
+                    "      SUBROUTINE STRUCTA(X,Q,A,UPV,DNV,USEA,DSEA,STR,CHM,BOT,TOP,GLU)\n"
+                    "      IMPLICIT DOUBLE PRECISION (A-H,O-Z)\n"
+                    "      WRITE(*,*) 'STRUCTA: nuclear PDFs need a build with LHAPDF5'\n"
+                    "      STOP 1\n"
+                    "      END\n"
+                )
 
     def cmake_args(self):
         lhapdf = find_libraries("libLHAPDF", self.spec["lhapdf"].prefix, recursive=True)
         return [
             self.define("BUILD_CPP", False),
             self.define_from_variant("BUILD_TPYTHIA6", "tpythia6"),
-            self.define("STRUCTA_STUB", self.spec.satisfies("^lhapdf@6:")),
             self.define("LHAPDF_LIBRARIES", lhapdf.ld_flags),
-            # cmake_minimum_required(VERSION 3.1) is refused by CMake 4
-            self.define("CMAKE_POLICY_VERSION_MINIMUM", "3.5"),
         ]
 
     @run_after("install")
