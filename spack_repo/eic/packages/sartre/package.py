@@ -24,7 +24,9 @@ class Sartre(CMakePackage):
     license("GPL-3.0-or-later")
 
     version("main", branch="main")
-    version("2609.28700v5", sha256="0f9010406446419eaaf383f97c64e5a07df65ac8ad4485449869747eab5940cb")
+    version(
+        "2609.28700v5", sha256="0f9010406446419eaaf383f97c64e5a07df65ac8ad4485449869747eab5940cb"
+    )
     version("2.20.1", sha256="e1395f58560b7c5044a51af36e7af1a6c843f0e7e5c033c2bbdfe1980b5ca0ba")
 
     variant(
