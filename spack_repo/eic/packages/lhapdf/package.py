@@ -22,3 +22,33 @@ class Lhapdf(BuiltinLhapdf):
     # Older build.py versions also link libpython but the patch does not apply:
     # make python a link dependency there so libpython gets an RPATH.
     depends_on("python", type=("build", "link", "run"), when="@:6.5.3 +python")
+
+    def patch(self):
+        # tests/testunc.py imports the lhapdf python module, which is not
+        # importable from the build tree before install (it is exercised by
+        # test_python below instead); drop it from the build-time tests.
+        filter_file(r"\s*\btestunc\.py\b", "", "tests/Makefile.am")
+
+    def check(self):
+        # TESTS_ENVIRONMENT downloads the PDF sets used by the tests into a
+        # shared tests/SETS directory before *each* test; in parallel the
+        # downloads race ("tar: ...: Cannot open: File exists") and tests abort
+        # on partially extracted sets. Run the tests serially.
+        with working_dir(self.build_directory):
+            make("check", parallel=False)
+
+    def test_lhapdf_config(self):
+        """check that lhapdf-config reports the installed version"""
+        lhapdf_config = which(self.prefix.bin.join("lhapdf-config"), required=True)
+        out = lhapdf_config("--version", output=str.split, error=str.split)
+        assert str(self.spec.version) in out
+
+    def test_python(self):
+        """import the installed python module and check its version"""
+        if not self.spec.satisfies("+python"):
+            raise SkipTest("Package must be built with +python")
+        python = self.spec["python"].command
+        out = python(
+            "-c", "import lhapdf; print(lhapdf.version())", output=str.split, error=str.split
+        )
+        assert str(self.spec.version) in out
