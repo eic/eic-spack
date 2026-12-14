@@ -31,6 +31,14 @@ class Sartre(CMakePackage):
     )
     version("2.20.1", sha256="e1395f58560b7c5044a51af36e7af1a6c843f0e7e5c033c2bbdfe1980b5ca0ba")
 
+    # CrossSection: only query the UPC nuclei when running in UPC mode
+    # (PhotonFlux only creates them there, so non-UPC runs dereference nullptr)
+    patch(
+        "non-upc-nucleus.patch",
+        sha256="fc2c334ae20b1eb082873239bb54a7a3d6f1698b07d251a2ccdbb32e53ff8764",
+        when="@2.20.1",
+    )
+
     variant(
         "inclusive",
         default=True,
