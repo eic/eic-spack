@@ -35,6 +35,15 @@ class Pythia6Eic(CMakePackage):
         "name that ROOT's TPythia6 loads (and that pythia6 installs)",
     )
 
+    variant(
+        "lhapdf",
+        default="6",
+        values=("5", "6"),
+        multi=False,
+        description="Major version of LHAPDF to link. The nuclear PDFs (EPS09) of the "
+        "steering cards for nuclear beams, and their set numbers, are those of LHAPDF 5",
+    )
+
     depends_on("c", type="build")
     depends_on("cxx", type="build")
     depends_on("fortran", type="build")
@@ -42,13 +51,14 @@ class Pythia6Eic(CMakePackage):
     depends_on("nanocernlib")
     # LHAGLUE interface; the steering cards with Pythia's internal PDFs
     # (MSTP(52)=1, as in the early science cards) read no LHAPDF set
-    depends_on("lhapdf")
+    depends_on("lhapdf@6:", when="lhapdf=6")
+    depends_on("lhapdf5", when="lhapdf=5")
 
     def patch(self):
         # PYPDFU calls STRUCTA for nuclear beams with nuclear PDFs (EPS09).
         # LHAPDF6 has none, and the one of nanocernlib (PDFLIB) would be
         # linked after a setup through LHAPDF: stop with a message instead.
-        if self.spec.satisfies("^lhapdf@6:"):
+        if self.spec.satisfies("lhapdf=6"):
             with open(join_path("src", "pythia", "structa_stub.f"), "w") as stub:
                 stub.write(
                     "      SUBROUTINE STRUCTA(X,Q,A,UPV,DNV,USEA,DSEA,STR,CHM,BOT,TOP,GLU)\n"
@@ -59,7 +69,8 @@ class Pythia6Eic(CMakePackage):
                 )
 
     def cmake_args(self):
-        lhapdf = find_libraries("libLHAPDF", self.spec["lhapdf"].prefix, recursive=True)
+        lhapdf_spec = self.spec["lhapdf5" if self.spec.satisfies("lhapdf=5") else "lhapdf"]
+        lhapdf = find_libraries("libLHAPDF", lhapdf_spec.prefix, recursive=True)
         return [
             self.define("BUILD_CPP", False),
             self.define_from_variant("BUILD_TPYTHIA6", "tpythia6"),
