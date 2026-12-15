@@ -18,6 +18,7 @@ class Epic(CMakePackage):
     tags = ["eic"]
 
     version("main", branch="main")
+    version("26.12.1", sha256="86e52c1dbb9a6ed2717f4fa056bcb848c9f8790f367a89858f4f53e8fbc46a90")
     version("26.12.0", sha256="52d21d7f2ca7cb8aac58de1009a86e6e518f21448c618735eaef2f39fce5ed3f")
     version("26.11.0", sha256="17c464395a611ce9c156c3b5e4a25455542d01cab59506b581fb6abf31ccbaf5")
     version("26.10.0", sha256="e076ed74d324260d5b9f4ebf0a222ec8bec5b112bacf5b79e0a16cff2721f38a")
