@@ -2,6 +2,8 @@
 #
 # SPDX-License-Identifier: (Apache-2.0 OR MIT)
 
+import os
+
 from spack_repo.builtin.packages.lhapdf.package import Lhapdf as BuiltinLhapdf
 
 from spack.package import *
@@ -43,6 +45,22 @@ class Lhapdf(BuiltinLhapdf):
             for f in ("lhapdf.conf", "pdfsets.index"):
                 copy(f, join_path("tests", "SETS", f))
             make("check", parallel=False)
+
+    def installcheck(self):
+        # Upstream installcheck-local runs `lhapdf install CT10nlo`, which writes
+        # a PDF set into the install prefix (and fails: "PDF data file location
+        # not known"). Instead run the same tests against the installed library,
+        # using the installed lhapdf.conf and the sets downloaded by check.
+        tests = join_path(self.build_directory, "tests")
+        data_path = ":".join([self.prefix.share.LHAPDF, join_path(tests, "SETS")])
+        with working_dir(tests):
+            for name in ("testalphas", "testgrid", "testindex"):
+                # tests/.libs/<name> is the real binary, with RPATH to prefix/lib;
+                # tests/<name> is a libtool wrapper using the build-tree library
+                exe = join_path(tests, ".libs", name)
+                if not os.path.exists(exe):
+                    exe = join_path(tests, name)
+                Executable(exe)(extra_env={"LHAPDF_DATA_PATH": data_path})
 
     def test_lhapdf_config(self):
         """check that lhapdf-config reports the installed version"""
