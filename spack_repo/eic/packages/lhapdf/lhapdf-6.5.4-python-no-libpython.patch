@@ -1,0 +1,31 @@
+diff --git a/wrappers/python/build.py.in b/wrappers/python/build.py.in
+index d9d16240765a29666ebbccf5d0a989510ed3706a..ecd7f43b6c0cb1855139fb03a5575893704b4c0f 100755
+--- a/wrappers/python/build.py.in
++++ b/wrappers/python/build.py.in
+@@ -36,23 +36,9 @@ libargs = " ".join("-l{}".format(l) for l in libraries)
+ 
+ ## Python compile/link args
+ pyargs = "-I" + sysconfig.get_config_var("INCLUDEPY")
+-libpys = [os.path.join(sysconfig.get_config_var(ld), sysconfig.get_config_var("LDLIBRARY")) for ld in ["LIBPL", "LIBDIR"]]
+-libpys.extend( glob(os.path.join(sysconfig.get_config_var("LIBPL"), "libpython*.*")) )
+-libpys.extend( glob(os.path.join(sysconfig.get_config_var("LIBDIR"), "libpython*.*")) )
+-libpy = None
+-for lp in libpys:
+-    if os.path.exists(lp):
+-        libpy = lp
+-        break
+-if libpy is None:
+-    print("No libpython found in expected location exiting")
+-    print("Considered locations were:", libpys)
+-    sys.exit(1)
+-pyargs += " " + libpy
+-pyargs += " " + sysconfig.get_config_var("LIBS")
+-pyargs += " " + sysconfig.get_config_var("LIBM")
+-#pyargs += " " + sysconfig.get_config_var("LINKFORSHARED")
+-
++## Extension modules must not link libpython: symbols come from the host interpreter.
++if sys.platform == "darwin":
++    pyargs += " -undefined dynamic_lookup"
+ 
+ ## Assemble the compile & link command
+ compile_cmd = "  ".join([os.environ.get("CXX", "g++"), "-shared -fPIC",
