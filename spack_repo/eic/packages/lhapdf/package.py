@@ -34,7 +34,14 @@ class Lhapdf(BuiltinLhapdf):
         # shared tests/SETS directory before *each* test; in parallel the
         # downloads race ("tar: ...: Cannot open: File exists") and tests abort
         # on partially extracted sets. Run the tests serially.
+        # LHAPDF_DATA_PATH is set to tests/SETS only, and the install prefix
+        # does not exist yet, so every test that loads data aborts with
+        # "Couldn't find required lhapdf.conf system config file". Provide
+        # lhapdf.conf and pdfsets.index (for testindex) there.
         with working_dir(self.build_directory):
+            mkdirp(join_path("tests", "SETS"))
+            for f in ("lhapdf.conf", "pdfsets.index"):
+                copy(f, join_path("tests", "SETS", f))
             make("check", parallel=False)
 
     def test_lhapdf_config(self):
