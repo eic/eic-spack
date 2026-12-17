@@ -31,3 +31,12 @@ class Nanocernlib(CMakePackage):
 
     def setup_build_environment(self, env):
         env.append_flags("CFLAGS", "-Wno-implicit-function-declaration")
+        # K&R C: type mismatches are errors from GCC 14, and declarations
+        # without prototype take no arguments from C23 (GCC 15)
+        env.append_flags("CFLAGS", "-Wno-incompatible-pointer-types")
+        env.append_flags("CFLAGS", "-Wno-int-conversion")
+        env.append_flags("CFLAGS", "-std=gnu17")
+
+    def cmake_args(self):
+        # cmake_minimum_required(VERSION 3.0) is refused by CMake 4
+        return [self.define("CMAKE_POLICY_VERSION_MINIMUM", "3.5")]
