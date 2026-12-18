@@ -150,6 +150,7 @@ jobs:
         uses: spack/setup-spack@v3
         with:
           spack_ref: develop
+          packages_ref: develop
 
       - name: Add package repositories
         run: |
@@ -281,6 +282,7 @@ jobs:
         uses: spack/setup-spack@v3
         with:
           spack_ref: develop
+          packages_ref: develop
 
       - name: Add package repositories
         run: |
@@ -462,6 +464,7 @@ jobs:
         uses: spack/setup-spack@v3
         with:
           spack_ref: develop
+          packages_ref: develop
 
       - name: Configure buildcache
         run: |
