@@ -41,6 +41,7 @@ jobs:
         uses: spack/setup-spack@v3
         with:
           spack_ref: develop
+          packages_ref: develop
 
       - name: Install pinned style tools
         run: |
