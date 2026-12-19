@@ -287,10 +287,10 @@ class Dd4hep(BuiltinDd4hep):
         args.append(self.define_from_variant("DD4HEP_USE_G4HEPEM", "g4hepem"))
         return args
 
-    # The ddsim tests of the build-time test suite fail on macOS (17 of 39), see
-    # https://github.com/eic/eic-spack/issues/1080. Skip them through CTestCustom.cmake
-    # before the builtin build_test callback runs `ninja test`.
-    @run_after("install", when="platform=darwin")
+    # Up to 1.38, the ddsim tests of the build-time test suite fail on macOS (17 of 39),
+    # see https://github.com/eic/eic-spack/issues/1080. Skip them through CTestCustom.cmake
+    # before the builtin build_test callback runs `ninja test`. They run for 1.39 and later.
+    @run_after("install", when="@:1.38 platform=darwin")
     def skip_ddsim_tests(self):
         if not self.run_tests:
             return
