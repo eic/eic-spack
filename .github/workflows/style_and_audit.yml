@@ -38,7 +38,7 @@ jobs:
           path: key4hep-spack
 
       - name: Setup Spack
-        uses: spack/setup-spack@v3
+        uses: spack/setup-spack@v4
         with:
           spack_ref: develop
           packages_ref: develop
