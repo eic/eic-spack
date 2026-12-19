@@ -1,0 +1,9 @@
+--- a/AMISIC++/Main/Amisic.C
++++ b/AMISIC++/Main/Amisic.C
+@@ -133,2 +133,6 @@ void Amisic::SetB(const double & b) {
+ int Amisic::InitMinBiasEvent() {
++  if (m_variable_s)
++    THROW(not_implemented,
++	  "Minimum bias events need fixed beam energies in this version: "
++	  "with a beam spectrum (e.g. EPA) no event is ever accepted.");
+   if (m_isFirst) {
