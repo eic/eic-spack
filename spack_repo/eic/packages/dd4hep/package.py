@@ -79,6 +79,12 @@ class Dd4hep(BuiltinDd4hep):
         when="@1.36:1.37",
     )
     patch("Geant4TVUserParticleHandler_compatibility_notice.patch", when="@1.30:")
+    # On macOS, the python modules replace ROOT's dynamic path with DD4HEP_LIBRARY_PATH,
+    # which holds only the DD4hep and ROOT library directories. ROOT then cannot autoload
+    # dictionaries of other packages, e.g. podio's libpodioRootIODict.so for EDM4hep I/O.
+    # Prepend DD4HEP_LIBRARY_PATH to the dynamic path instead of replacing it.
+    # See https://github.com/eic/eic-spack/issues/1080
+    patch("dd4hep-darwin-dynamic-path.patch", when="@1.39 platform=darwin")
     patch(
         "https://github.com/AIDASoft/DD4hep/pull/1702.patch?full_index=1",
         sha256="084ba4d9b7265c49de19ed923efd6819d1e09ea440e7d0e4f43d74d3efb03ab6",
