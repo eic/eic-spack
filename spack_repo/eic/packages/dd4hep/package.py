@@ -78,6 +78,13 @@ class Dd4hep(BuiltinDd4hep):
         sha256="4e32cf5891b27b45d4655312e4bbfa12e669ed30cd56b1cf4d5839fa3bc36f81",
         when="@1.36:1.37",
     )
+    # fix(DDG4HepEm): initialise Geant4 EM process tables when HepEmRegions is set
+    # (must follow the region-selection patch above, which adds HepEmRegions to 1.36-1.37)
+    patch(
+        "https://github.com/AIDASoft/DD4hep/commit/327de71354b9c6b5e9c792755bcb8a9474ed17c1.patch?full_index=1",
+        sha256="d8bafa1c6abfc74ebc23480f542ce25c649113ff3c4772dc9e893d7263142278",
+        when="@1.36: +g4hepem",
+    )
     patch("Geant4TVUserParticleHandler_compatibility_notice.patch", when="@1.30:")
     patch(
         "https://github.com/AIDASoft/DD4hep/pull/1702.patch?full_index=1",
