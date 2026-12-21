@@ -290,14 +290,13 @@ class Dd4hep(BuiltinDd4hep):
     # On macOS, the python modules replace ROOT's dynamic path with DD4HEP_LIBRARY_PATH,
     # which holds only the DD4hep and ROOT library directories. ROOT then cannot autoload
     # dictionaries of other packages, e.g. podio's libpodioRootIODict.so for EDM4hep I/O.
-    # Prepend DD4HEP_LIBRARY_PATH to the dynamic path instead of replacing it.
+    # Append DD4HEP_LIBRARY_PATH to the dynamic path instead of replacing it.
     # See https://github.com/eic/eic-spack/issues/1080
     @when("@1.39 platform=darwin")
     def patch(self):
         filter_file(
-            "gSystem.SetDynamicPath(os.environ['DD4HEP_LIBRARY_PATH'])",
-            "gSystem.SetDynamicPath(os.pathsep.join("
-            "[os.environ['DD4HEP_LIBRARY_PATH'], gSystem.GetDynamicPath()]).strip(os.pathsep))",
+            "gSystem.SetDynamicPath(",
+            "gSystem.AddDynamicPath(",
             join_path("DDCore", "python", "dd4hep_base.py"),
             join_path("DDDigi", "python", "dddigi.py"),
             join_path("DDG4", "python", "DDG4.py"),
