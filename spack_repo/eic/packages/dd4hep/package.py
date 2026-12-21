@@ -287,10 +287,26 @@ class Dd4hep(BuiltinDd4hep):
         args.append(self.define_from_variant("DD4HEP_USE_G4HEPEM", "g4hepem"))
         return args
 
-    # The ddsim tests of the build-time test suite fail on macOS (17 of 39), see
-    # https://github.com/eic/eic-spack/issues/1080. Skip them through CTestCustom.cmake
-    # before the builtin build_test callback runs `ninja test`.
-    @run_after("install", when="platform=darwin")
+    # On macOS, the python modules replace ROOT's dynamic path with DD4HEP_LIBRARY_PATH,
+    # which holds only the DD4hep and ROOT library directories. ROOT then cannot autoload
+    # dictionaries of other packages, e.g. podio's libpodioRootIODict.so for EDM4hep I/O.
+    # Append DD4HEP_LIBRARY_PATH to the dynamic path instead of replacing it.
+    # See https://github.com/eic/eic-spack/issues/1080
+    @when("@1.39 platform=darwin")
+    def patch(self):
+        filter_file(
+            "gSystem.SetDynamicPath(",
+            "gSystem.AddDynamicPath(",
+            join_path("DDCore", "python", "dd4hep_base.py"),
+            join_path("DDDigi", "python", "dddigi.py"),
+            join_path("DDG4", "python", "DDG4.py"),
+            string=True,
+        )
+
+    # Up to 1.38, the ddsim tests of the build-time test suite fail on macOS (17 of 39),
+    # see https://github.com/eic/eic-spack/issues/1080. Skip them through CTestCustom.cmake
+    # before the builtin build_test callback runs `ninja test`. They run for 1.39 and later.
+    @run_after("install", when="@:1.38 platform=darwin")
     def skip_ddsim_tests(self):
         if not self.run_tests:
             return
