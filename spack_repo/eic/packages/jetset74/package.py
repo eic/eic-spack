@@ -29,7 +29,11 @@ class Jetset74(Package):
 
     def install(self, spec, prefix):
         fc = Executable(self.compiler.fc)
-        flags = ["-O2", "-g", "-fPIC", "-fno-automatic", "-std=legacy", "-w"]
+        # -ffp-contract=off: with fused multiply-add (x86_64_v3 and later, aarch64) JETSET
+        # does not terminate; LUTEST, which the stand-alone test runs, hangs
+        flags = [
+            "-O2", "-g", "-fPIC", "-fno-automatic", "-std=legacy", "-w", "-ffp-contract=off",
+        ]  # fmt: skip
 
         with open(join_path("pepsi", "jetseten.F"), errors="replace") as f:
             source = f.read()
@@ -69,5 +73,5 @@ class Jetset74(Package):
         ludata = "_ludata_" if self.spec.satisfies("platform=darwin") else "ludata_"
         fc = Executable(self.compiler.fc)
         fc("-o", "lutest", "lutest.f", "-Wl,-u," + ludata, *self.libs.ld_flags.split())
-        out = which("./lutest", required=True)(output=str, error=str)
+        out = which("./lutest", required=True)(output=str, error=str, timeout=120)
         assert "End result of LUTEST: no errors detected." in out
