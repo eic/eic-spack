@@ -24,6 +24,10 @@ class Milou(Package):
     version("master", branch="master")
     version("2022-06-29", commit="278a9f97d3e642413b736d0aa005733fe68fc6a4")
 
+    # builds, but the program stops with a segmentation fault when HBOOK opens the
+    # ntuple file (macOS 26 on arm64); the stand-alone test shows it
+    conflicts("platform=darwin", msg="MILOU crashes at start-up on macOS")
+
     # c and cxx: the compiler wrapper that links needs them
     depends_on("c", type="build")
     depends_on("cxx", type="build")
