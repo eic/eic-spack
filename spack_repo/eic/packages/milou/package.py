@@ -2,6 +2,11 @@
 #
 # SPDX-License-Identifier: (Apache-2.0 OR MIT)
 
+import glob
+import math
+import os
+import re
+
 from spack_repo.builtin.build_systems.generic import Package
 
 from spack.package import *
@@ -74,3 +79,27 @@ class Milou(Package):
             install(table, prefix.share.milou)
         for card in find(".", "dvcs.steer*", recursive=False):
             install(card, prefix.share.milou)
+
+    def test_steering_card(self):
+        """integrate the cross section of the installed steering card and generate events"""
+        for table in glob.glob(join_path(self.prefix.share.milou, "*.dat")):
+            symlink(table, os.path.basename(table))
+        # the card of the installation with a short integration and 100 events
+        short = {"NGEN": "100", "NCALL": "5000", "ITMX1": "2", "ITMX2": "2"}
+        with open(join_path(self.prefix.share.milou, "dvcs.steer"), errors="replace") as f:
+            card = f.readlines()
+        with open("dvcs.steer", "w") as f:
+            for line in card:
+                key = line.split()[0] if line.split() else ""
+                f.write(f"{key} {short[key]}\n" if key in short else line)
+
+        milou = which(self.prefix.bin.milou, required=True)
+        milou(output=str, error=str)
+
+        results = glob.glob("bases*.out")
+        assert results, "MILOU wrote no result of the integration"
+        with open(results[0], errors="replace") as f:
+            match = re.search(r"Total cross-section \(nb\) : +(\S+)", f.read())
+        assert match, "no total cross section in " + results[0]
+        cross_section = float(match.group(1))
+        assert math.isfinite(cross_section) and cross_section > 0, match.group(0)

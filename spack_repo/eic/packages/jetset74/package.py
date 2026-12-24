@@ -25,6 +25,8 @@ class Jetset74(Package):
 
     depends_on("fortran", type="build")
 
+    test_requires_compiler = True
+
     def install(self, spec, prefix):
         fc = Executable(self.compiler.fc)
         flags = ["-O2", "-g", "-fPIC", "-fno-automatic", "-std=legacy", "-w"]
@@ -58,3 +60,14 @@ class Jetset74(Package):
     @property
     def libs(self):
         return find_libraries("libjetset74", self.prefix.lib, shared=False)
+
+    def test_lutest(self):
+        """run LUTEST, the self-test that JETSET brings"""
+        with open("lutest.f", "w") as f:
+            f.write("      PROGRAM MAIN\n      CALL LUTEST(1)\n      END\n")
+        # nothing refers to BLOCK DATA LUDATA: ask the linker for it
+        ludata = "_ludata_" if self.spec.satisfies("platform=darwin") else "ludata_"
+        fc = Executable(self.compiler.fc)
+        fc("-o", "lutest", "lutest.f", "-Wl,-u," + ludata, *self.libs.ld_flags.split())
+        out = which("./lutest", required=True)(output=str, error=str)
+        assert "End result of LUTEST: no errors detected." in out
