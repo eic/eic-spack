@@ -63,6 +63,8 @@ class Pepsi(MakefilePackage):
             "Makefile",
             string=True,
         )
+        # the ar of macOS has no modifier f (GNU: truncate member names)
+        filter_file("ar rcf", "ar rc", "Makefile", string=True)
         filter_file("-g -m64", "-g -std=legacy -fallow-argument-mismatch", "Makefile")
 
     def setup_build_environment(self, env):
