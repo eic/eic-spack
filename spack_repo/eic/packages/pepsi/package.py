@@ -2,6 +2,9 @@
 #
 # SPDX-License-Identifier: (Apache-2.0 OR MIT)
 
+import math
+import re
+
 from spack_repo.builtin.build_systems.makefile import MakefilePackage
 
 from spack.package import *
@@ -71,3 +74,26 @@ class Pepsi(MakefilePackage):
         make("install")
         install_tree("pdf/", join_path(prefix.share, "pdf"))
         install_tree("STEER-FILES/", join_path(prefix.share, "STEER-FILES"))
+
+    def test_unpolarised_dis(self):
+        """generate 200 events with a steering file of the installation"""
+        # PEPSI reads its parton distributions from pdf/ in the working directory
+        symlink(join_path(self.prefix.share, "pdf"), "pdf")
+        steering = join_path(
+            self.prefix.share, "STEER-FILES", "input.data_noradcor.eic.unpol.5x50"
+        )
+        with open(steering, errors="replace") as f:
+            lines = f.readlines()
+        # line 4: number of events, and of events to print
+        lines[3] = "200,100\n"
+        with open("steer", "w") as f:
+            f.writelines(lines)
+
+        pepsi = which(self.prefix.bin.pepsieRHICnoRAD, required=True)
+        out = pepsi(input="steer", output=str, error=str)
+
+        assert re.search(r"Total Number of generated events +200\b", out), "not all events"
+        match = re.search(r"total cross section in pb from MC simulation +(\S+)", out)
+        assert match, "no total cross section in the output"
+        cross_section = float(match.group(1))
+        assert math.isfinite(cross_section) and cross_section > 0, match.group(0)
