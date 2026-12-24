@@ -19,14 +19,6 @@ class Milou(Package):
     version("master", branch="master")
     version("2022-06-29", commit="278a9f97d3e642413b736d0aa005733fe68fc6a4")
 
-    # JETSET 7.4, which CERNLIB used to provide as libjetset74
-    resource(
-        name="pepsi",
-        git="https://github.com/eic/pepsi.git",
-        commit="5f88ccd6542daabf917672eb26fc7d6d2e5893cd",
-        destination="jetset",
-    )
-
     # c and cxx: the compiler wrapper that links needs them
     depends_on("c", type="build")
     depends_on("cxx", type="build")
@@ -34,6 +26,8 @@ class Milou(Package):
 
     # packlib (HBOOK, FFREAD, ZEBRA), mathlib and kernlib
     depends_on("nanocernlib")
+    # MILOU brings its own BLOCK DATA LUDATA (ludata.f), which takes the place of the library's
+    depends_on("jetset74")
 
     # sources of the Makefile, and calc_kinem2_fixed.f, which it leaves out
     # although fdvcs.f calls it
@@ -60,30 +54,8 @@ class Milou(Package):
             bases.append(obj)
         which("ar", required=True)("rc", "libbases.a", *bases)
 
-        # JETSET 7.4 without its BLOCK DATA LUDATA, which MILOU brings itself (ludata.f)
-        jetset = find("jetset", "jetseten.F")[0]
-        keep = True
-        with open(jetset, errors="replace") as f, open("jetset74.F", "w") as out:
-            for line in f:
-                if line.strip().startswith("BLOCK DATA LUDATA"):
-                    keep = False
-                if keep:
-                    out.write(line)
-                elif line.strip() == "END":
-                    keep = True
-
-        # JETSET's random numbers, which the JETSET source leaves to the program
-        with open("rlu.f", "w") as out:
-            out.write(
-                "      FUNCTION RLU(IDUMMY)\n"
-                "  100 RLU=RNDM(IDUMMY)\n"
-                "      IF(RLU.LE.0.0.OR.RLU.GE.1.0) GOTO 100\n"
-                "      RETURN\n"
-                "      END\n"
-            )
-
         objects = []
-        for source in [name + ".f" for name in self.sources] + ["jetset74.F", "rlu.f"]:
+        for source in [name + ".f" for name in self.sources]:
             obj = source.rsplit(".", 1)[0] + ".o"
             fc("-c", *flags, "-o", obj, source)
             objects.append(obj)
@@ -91,6 +63,7 @@ class Milou(Package):
         mkdirp(prefix.bin)
         fc(
             "-o", join_path(prefix.bin, "milou"), *objects, "libbases.a",
+            *spec["jetset74"].libs.ld_flags.split(),
             "-L" + spec["nanocernlib"].prefix.lib,
             "-lnanocernlib_packlib", "-lnanocernlib_mathlib",
         )  # fmt: skip
