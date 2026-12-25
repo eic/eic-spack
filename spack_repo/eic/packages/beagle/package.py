@@ -80,6 +80,10 @@ class Beagle(MakefilePackage):
     depends_on("fluka-stub@4-5.0:4-5.2", type="build", when="fluka=mount")
     depends_on("fluka@4-5.0:4-5.2 +shared", type=("build", "link", "run"), when="fluka=spack")
 
+    #: With fluka=mount, libfluka.so is not in an RPATH: it is the one of
+    #: the FLUKA that the user has, which bin/BeAGLE finds at runtime
+    unresolved_libraries = ["libfluka.so"]
+
     #: where FLUKA is at runtime with fluka=mount
     fluka_mount = "/opt/software/externals/fluka"
 
