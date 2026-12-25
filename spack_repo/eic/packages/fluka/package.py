@@ -55,7 +55,10 @@ class Fluka(Package):
     )
 
     # Only the precompiled libraries for x86_64 GNU/Linux are installed
-    requires("platform=linux", msg="only the GNU/Linux libraries are packaged")
+    # conflicts, not requires("platform=linux"): the CI skips a package on a
+    # platform that it conflicts with
+    for platform in ("darwin", "windows", "freebsd"):
+        conflicts(f"platform={platform}", msg="only the GNU/Linux libraries are packaged")
     requires("target=x86_64:", msg="FLUKA is distributed for x86_64 only on GNU/Linux")
 
     # the libraries are built with gfortran and need its runtime library,

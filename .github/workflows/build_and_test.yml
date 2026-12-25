@@ -293,7 +293,7 @@ jobs:
       - name: Check platform support
         id: platform
         run: |
-          # Skip packages that declare conflicts("platform=<host>")
+          # Skip packages that declare conflicts("platform=<host>") or need a manual download
           SUPPORTED=$(spack python ${GITHUB_WORKSPACE}/eic-spack/.github/scripts/package_tests.py supported ${{ matrix.package }})
           echo "supported=${SUPPORTED}" >> $GITHUB_OUTPUT
           if [ "${SUPPORTED}" != "true" ]; then

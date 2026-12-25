@@ -61,7 +61,10 @@ class Beagle(MakefilePackage):
         placement="rapgap",
     )
 
-    requires("platform=linux", msg="FLUKA is distributed for x86_64 GNU/Linux")
+    # conflicts, not requires("platform=linux"): the CI skips a package on a
+    # platform that it conflicts with
+    for platform in ("darwin", "windows", "freebsd"):
+        conflicts(f"platform={platform}", msg="FLUKA is distributed for x86_64 GNU/Linux")
     requires("target=x86_64:", msg="FLUKA is distributed for x86_64 GNU/Linux")
     # the runtime library of the FLUKA libraries
     requires("%fortran=gcc", msg="FLUKA is distributed for gfortran only")

@@ -4,7 +4,8 @@
 Usage:
     package_tests.py supported <package>
         Print "true" if <package> can be built on the host platform, "false" if
-        it declares an unconditional ``conflicts("platform=<host>")``.
+        it declares an unconditional ``conflicts("platform=<host>")`` or needs
+        a manual download, which a runner cannot do.
 
     package_tests.py check <package>
         Verify that <package> has stand-alone tests that exercise it: the
@@ -27,6 +28,10 @@ import spack.store
 def supported(name):
     cls = spack.repo.PATH.get_pkg_class(name)
     platform = spack.platforms.host().name
+    if cls.manual_download:
+        print(f"{name} requires a manual download", file=sys.stderr)
+        print("false")
+        return 0
     for when, conflicts in cls.conflicts.items():
         if when != spack.spec.Spec():
             continue

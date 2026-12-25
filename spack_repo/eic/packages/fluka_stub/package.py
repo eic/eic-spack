@@ -34,7 +34,10 @@ class FlukaStub(MakefilePackage):
     version("4-5.1", sha256="0903278f4488baf9de4a827e86357ecc363eb3718d18f863de000e95e7e1d76c")
     version("4-5.0", sha256="71702db245f976639e8bf18413dcf4abd32768ff40e45163b276234118446dd3")
 
-    requires("platform=linux", msg="FLUKA is distributed for x86_64 GNU/Linux")
+    # conflicts, not requires("platform=linux"): the CI skips a package on a
+    # platform that it conflicts with
+    for platform in ("darwin", "windows", "freebsd"):
+        conflicts(f"platform={platform}", msg="FLUKA is distributed for x86_64 GNU/Linux")
     requires("target=x86_64:", msg="FLUKA is distributed for x86_64 GNU/Linux")
     # the runtime library of the FLUKA libraries
     requires("%fortran=gcc", msg="FLUKA is distributed for gfortran only")
