@@ -24,6 +24,10 @@ class Fluka(Package):
     tags = ["eic"]
 
     version("4-5.2", sha256="651324610be0c724a89f35efeacc91804d7a9b9064d61fe81c3f439677a773dc")
+    version("4-5.1", sha256="99164feb89d43690533ca773c482d89571cbac99fcc34e6de790b379b88364ba")
+    version("4-5.0", sha256="b4e2911be9e2ad2cbdc6a66caa3d43da5ed26201b414c7155f5f7680fc375685")
+    version("4-4.1", sha256="3554ea259ac954f8fe6291fd23f8c64221afd8ac55763baca12dd5304ac3e040")
+    version("4-4.0", sha256="787fac304974ac5381ab46fa870ddc82d58b5adbac3c5fbf3bc6d230f3aa29ad")
     version("4-3.4", sha256="be3197c8162b4e2727dcda88c1b35320b8b01152c3ca9e83c4567bfb8da2b02b")
     version("4-3.3", sha256="f22a6e81ac4e149baabac4cf5d5060bf2d5190774f1bd299b6891988fd1e93a1")
     version("4-3.2", sha256="9c196cb2dccc07fbe46e0e20e6355621069d3a5eb762927c4e58766d6bce51b7")
