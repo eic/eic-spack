@@ -27,9 +27,10 @@ class FlukaStub(MakefilePackage):
 
     tags = ["eic"]
 
-    # no license upstream
+    # the include files, derived from those of FLUKA, are not under it
+    license("MIT", checked_by="wdconinc")
 
-    version("4-5.2", sha256="d28fa6128cf0bfbe600440a9fbceb7539a5ea1f54afc30a2636576aa0033ce48")
+    version("4-5.2", sha256="9b02a1428e46fe091638a09555865a7983136da4d908c02b148b9e94e5914d62")
 
     requires("platform=linux", msg="FLUKA is distributed for x86_64 GNU/Linux")
     requires("target=x86_64:", msg="FLUKA is distributed for x86_64 GNU/Linux")
