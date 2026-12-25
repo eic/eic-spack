@@ -34,6 +34,9 @@ class Lager(CMakePackage):
     patch("root-6.38-unknown-particle.patch", when="@:3.7.0")
     # Link the libraries to all libraries they use (required on macOS)
     patch("link-libraries.patch", when="@:3.7.0")
+    # Evaluate the jpacPhoto amplitudes only in the phase space for the pole mass
+    # of the vector meson, for which they are defined
+    patch("jpacphoto-pole-mass-phase-space.patch", when="@:3.7.0")
 
     depends_on("cxx", type="build")
     depends_on("fortran", type="build")
@@ -115,6 +118,47 @@ class Lager(CMakePackage):
                         final.append((int(fields[3]), momentum))
         self._check_event(generated, beams, final)
         assert generated == events, f"{generated} events in {results[0]}, expected {events}"
+
+    def test_jpacphoto_photoproduction(self):
+        """generate J/psi photoproduction events at JLab with the jpacPhoto amplitudes"""
+        events = 200
+        lager = which(self.prefix.bin.lager, required=True)
+        for name in ("bs-jpac_pomeron", "bs-jpac_pc4312", "bs-jpac_pc4440+4457"):
+            with test_part(self, f"test_jpacphoto_photoproduction_{name}", purpose=name):
+                example = join_path(
+                    self.prefix.share.join("lager-examples"), "jlab", f"{name}.json"
+                )
+                with open(example) as f:
+                    config = json.load(f)
+                # a requested luminosity takes precedence over a number of events
+                config["mc"].pop("lumi", None)
+                with open(f"{name}.json", "w") as f:
+                    json.dump(config, f, indent=2)
+
+                mkdirp(name)
+                out = lager(
+                    "-c",
+                    f"{name}.json",
+                    "-r",
+                    "1",
+                    "-e",
+                    str(events),
+                    "-o",
+                    name,
+                    output=str,
+                    error=str,
+                    # without a finite maximum of the cross section lAger accepts no event
+                    timeout=600,
+                )
+
+                match = re.search(r"Total number of generated events: +(\d+)", out)
+                assert match, "lAger did not finish the generation"
+                assert int(match.group(1)) == events, match.group(0)
+                match = re.search(r"Total accepted cross section \[nb\]: +(\S+)", out)
+                assert match, "lAger printed no total cross section"
+                cross_section = float(match.group(1))
+                assert math.isfinite(cross_section) and cross_section > 0, match.group(0)
+                assert "Cross section maximum exceeded" not in out
 
     def _check_event(self, number, beams, final):
         """beams and final state of an event of e p -> e' p' J/psi(-> e+ e- (gamma))"""

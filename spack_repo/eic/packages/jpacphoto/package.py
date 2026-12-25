@@ -26,6 +26,10 @@ class Jpacphoto(CMakePackage):
 
     version("1.0.1", sha256="80e52c5330f330cf2bf2cd785e11938d56c59e58aedb655c0daa02decfc17838")
 
+    # TMath::ACos of ROOT 6.24+ is not a number for an argument outside of [-1, 1],
+    # https://eicweb.phy.anl.gov/monte_carlo/jpacPhoto/-/merge_requests/1
+    patch("theta-s-acos-range.patch", when="@:1.0.1")
+
     depends_on("cxx", type="build")
     depends_on("cmake@3.8:", type="build")
 
