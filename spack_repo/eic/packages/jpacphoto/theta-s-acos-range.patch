@@ -1,0 +1,34 @@
+reaction_kinematics: keep the s-channel scattering angle finite
+
+theta_s relied on TMath::ACos returning 0 or pi for an argument outside of
+[-1, 1]. Since ROOT 6.24 TMath::ACos is a plain call of acos, which is not a
+number there. The cosine leaves that range by rounding at t_min and t_max, and
+for any t outside of the physical region, and all helicity amplitudes, cross
+sections and spin density matrix elements are then not a number.
+
+Upstream: https://eicweb.phy.anl.gov/monte_carlo/jpacPhoto/-/merge_requests/1
+
+The lines of reaction_kinematics.hpp end in CR LF, and so do those in this patch.
+
+diff --git a/include/reaction_kinematics.hpp b/include/reaction_kinematics.hpp
+index 343e49f..1c69c4d 100644
+--- a/include/reaction_kinematics.hpp
++++ b/include/reaction_kinematics.hpp
+@@ -184,10 +184,15 @@ namespace jpacPhoto
+         };
+ 
+         // Scattering angle in the s-channel
+-        // Use TMath::ACos instead of std::acos because its safer at the end points
++        // The cosine leaves [-1, 1] by rounding at the end points, and for t outside
++        // of the physical region. TMath::ACos returned 0 or pi there up to ROOT 6.22,
++        // but since ROOT 6.24 it is std::acos, which is not a number there.
+         inline double theta_s(double s, double t)
+         {
+-            return TMath::ACos( z_s(s, t) );
++            double z = z_s(s, t);
++            if (z >  1.) return 0.;
++            if (z < -1.) return PI;
++            return std::acos(z);
+         };
+ 
+         // Invariant variables

@@ -1,0 +1,56 @@
+jpacPhoto: stay in the phase space for the pole mass of the vector meson
+
+lAger gives the vector meson a mass from a Breit-Wigner distribution without
+bounds, and takes the allowed range of t from that mass. jpacPhoto evaluates
+its amplitudes for the pole mass. For a vector meson in the low-mass tail, W
+can be below the threshold for the pole mass, where jpacPhoto exits
+(pomeron_exchange) or returns a cross section that is not a number
+(baryon_resonance), and t can be far outside of the range for the pole mass,
+where the cross section exceeds its maximum by orders of magnitude.
+
+diff --git a/src/lager/gen/lA/jpacPhoto_pentaquark.cc b/src/lager/gen/lA/jpacPhoto_pentaquark.cc
+index e6c3e40..81dfdeb 100644
+--- a/src/lager/gen/lA/jpacPhoto_pentaquark.cc
++++ b/src/lager/gen/lA/jpacPhoto_pentaquark.cc
+@@ -142,6 +142,18 @@ lA_event jpacPhoto_pentaquark::generate(const lA_data& initial) {
+     return lA_event{0.};
+   }
+ 
++  // jpacPhoto evaluates its amplitudes for the pole mass of the VM. Outside of
++  // the phase space for that mass, where a VM in the tails of its line shape
++  // can be, they are not defined (and below threshold jpacPhoto exits)
++  if (gamma.W2() < reaction_->sth() ||
++      physics::t_range(gamma.W2(), gamma.Q2(), target.particle().mass(),
++                       vm_.mass(), recoil_.mass())
++          .excludes(t)) {
++    LOG_JUNK("jpacPhoto_pentaquark",
++             "Outside of the phase space for the VM pole mass");
++    return lA_event{0.};
++  }
++
+   // evaluate the cross section
+   const double xs_dipole = dipole(gamma.Q2());
+   const double xs_photo = dsigma_dt(gamma.W2(), t);
+diff --git a/src/lager/gen/lA/jpacPhoto_pomeron.cc b/src/lager/gen/lA/jpacPhoto_pomeron.cc
+index a8f3a13..ec31081 100644
+--- a/src/lager/gen/lA/jpacPhoto_pomeron.cc
++++ b/src/lager/gen/lA/jpacPhoto_pomeron.cc
+@@ -112,6 +112,18 @@ lA_event jpacPhoto_pomeron::generate(const lA_data& initial) {
+     return lA_event{0.};
+   }
+ 
++  // jpacPhoto evaluates its amplitudes for the pole mass of the VM. Outside of
++  // the phase space for that mass, where a VM in the tails of its line shape
++  // can be, they are not defined (and below threshold jpacPhoto exits)
++  if (gamma.W2() < reaction_->sth() ||
++      physics::t_range(gamma.W2(), gamma.Q2(), target.particle().mass(),
++                       vm_.mass(), recoil_.mass())
++          .excludes(t)) {
++    LOG_JUNK("jpacPhoto_pomeron",
++             "Outside of the phase space for the VM pole mass");
++    return lA_event{0.};
++  }
++
+   // evaluate the cross section
+   const double xs_dipole = dipole(gamma.Q2());
+   const double xs_photo = dsigma_dt(gamma.W2(), t);
