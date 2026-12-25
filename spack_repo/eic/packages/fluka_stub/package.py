@@ -30,7 +30,9 @@ class FlukaStub(MakefilePackage):
     # the include files, derived from those of FLUKA, are not under it
     license("MIT", checked_by="wdconinc")
 
-    version("4-5.2", sha256="9b02a1428e46fe091638a09555865a7983136da4d908c02b148b9e94e5914d62")
+    version("4-5.2", sha256="8e27acaf8235edecae5b811923a2593eb7ac344f62097477b3d03944906b1ad2")
+    version("4-5.1", sha256="0903278f4488baf9de4a827e86357ecc363eb3718d18f863de000e95e7e1d76c")
+    version("4-5.0", sha256="71702db245f976639e8bf18413dcf4abd32768ff40e45163b276234118446dd3")
 
     requires("platform=linux", msg="FLUKA is distributed for x86_64 GNU/Linux")
     requires("target=x86_64:", msg="FLUKA is distributed for x86_64 GNU/Linux")

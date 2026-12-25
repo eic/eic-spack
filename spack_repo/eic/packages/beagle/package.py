@@ -75,9 +75,10 @@ class Beagle(MakefilePackage):
     # STRUCTA and SETLHAPARM (EPS09) are not in LHAPDF 6
     depends_on("lhapdf5")
 
-    # The common blocks of 4-5.2: see fluka-stub
-    depends_on("fluka-stub@4-5.2", type="build", when="fluka=mount")
-    depends_on("fluka@4-5.2 +shared", type=("build", "link", "run"), when="fluka=spack")
+    # BeAGLE runs with the FLUKA version it is built for, and no other: see
+    # fluka-stub. For another version than the latest, 'beagle ^fluka-stub@4-5.1'
+    depends_on("fluka-stub@4-5.0:4-5.2", type="build", when="fluka=mount")
+    depends_on("fluka@4-5.0:4-5.2 +shared", type=("build", "link", "run"), when="fluka=spack")
 
     #: where FLUKA is at runtime with fluka=mount
     fluka_mount = "/opt/software/externals/fluka"
@@ -90,6 +91,12 @@ class Beagle(MakefilePackage):
         """the FLUKA to build with"""
         name = "fluka" if self.spec.satisfies("fluka=spack") else "fluka-stub"
         return self.spec[name].prefix
+
+    @property
+    def fluka_version(self):
+        """the FLUKA version to run with"""
+        name = "fluka" if self.spec.satisfies("fluka=spack") else "fluka-stub"
+        return self.spec[name].version
 
     @property
     def fluka_runtime(self):
@@ -157,7 +164,7 @@ class Beagle(MakefilePackage):
         substitutions = {
             "@PREFIX@": str(prefix),
             "@FLUKA@": self.fluka_runtime,
-            "@FLUKA_VERSION@": "4-5.2",
+            "@FLUKA_VERSION@": str(self.fluka_version),
             "@LHAPDF5@": str(spec["lhapdf5"].prefix),
             "@ENTRY_POINTS@": " ".join(Fluka.shared_entry_points),
         }
