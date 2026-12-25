@@ -32,6 +32,8 @@ class Lager(CMakePackage):
     # ROOT 6.38+ dereferences a null pointer in TDatabasePDG::AddParticle for a
     # stable particle with a negative PDG code that has no positive counterpart
     patch("root-6.38-unknown-particle.patch", when="@:3.7.0")
+    # Link the libraries to all libraries they use (required on macOS)
+    patch("link-libraries.patch", when="@:3.7.0")
 
     depends_on("cxx", type="build")
     depends_on("fortran", type="build")
