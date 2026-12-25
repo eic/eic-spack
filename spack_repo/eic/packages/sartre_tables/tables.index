@@ -1,0 +1,45 @@
+# Snapshot of https://rhig.physics.yale.edu/~ullrich/sartre-tables/tableIndex.csv
+# (Last-Modified: 2026-10-21), with the size in bytes and the sha256 of each archive
+# as downloaded on 2026-12-25.
+system,model,particle,parameter_set,upc,archive,size,sha256
+ep,bNonSat,dvcs,KMW,false,sartre2-ep-exclusive-dvcs-A1-bNonSat-KMW-legacy-test.tar.gz,11186418,a348ec61097eb04c21cf9e4d1ebec531388471a52030e2ba6c4930cff72a4214
+ep,bNonSat,jpsi,HMPZ,false,sartre2-ep-exclusive-jpsi-A1-bNonSat-HMPZ-legacy-test.tar.gz,512193928,c3aa5c3004c155a46a789857d3193a24bc7ea24130ca86a683c9156c8d7dc5f7
+ep,bNonSat,jpsi,KMW,false,sartre2-ep-exclusive-jpsi-A1-bNonSat-KMW-legacy-test.tar.gz,22406569,c92e88a507fc21442b8ea8ee552758c657e546d4f44b1ccc0f5d39fe1b3b7393
+ep,bNonSat,phi,HMPZ,false,sartre2-ep-exclusive-phi-A1-bNonSat-HMPZ-legacy-test.tar.gz,509148050,f01f7c1b6accd20cc49f1b070159182efb69aab825606d6d2a8f2a85eaf80cf6
+ep,bNonSat,phi,KMW,false,sartre2-ep-exclusive-phi-A1-bNonSat-KMW-legacy-test.tar.gz,30646193,92e56398c1e8d0b743fb40bffc6615bc44bf1bdfb6333bc9f95fcb20108daca8
+ep,bNonSat,rho,KMW,false,sartre2-ep-exclusive-rho-A1-bNonSat-KMW-legacy-test.tar.gz,14959896,55d979a34b0f4eba05176d4a1c11cbaaaac93d9cd6f684f4101e3d9039f7a898
+ep,bSat,dvcs,KMW,false,sartre2-ep-exclusive-dvcs-A1-bSat-KMW-legacy-test.tar.gz,10955860,ea3dc525171cce08f6e9abf075d063df8847eb425fd0971e870b466af36f3b21
+ep,bSat,jpsi,HMPZ,false,sartre2-ep-exclusive-jpsi-A1-bSat-HMPZ-legacy-test.tar.gz,514230631,4c02f9dcc3d10dc85766a86054aeaf5d5ab32bb9473662aab3e28d28257e2d3c
+ep,bSat,jpsi,KMW,false,sartre2-ep-exclusive-jpsi-A1-bSat-KMW-legacy-test.tar.gz,22426580,c8ec15172ddae55d7e9b2db40b5eb67b119bf2ea1c97fbf6ddf3bc44d498d292
+ep,bSat,phi,HMPZ,false,sartre2-ep-exclusive-phi-A1-bSat-HMPZ-legacy-test.tar.gz,513791986,8c57739cfb98e4e1d7f157ae69629c16fa842e5a0e0c50a5e91e34aa82a21949
+ep,bSat,phi,KMW,false,sartre2-ep-exclusive-phi-A1-bSat-KMW-legacy-test.tar.gz,23428379,c35ca4647ccef2c112c2762ccb82f801ca6e36fb32142e6b4faaa375a885e30f
+ep,bSat,rho,KMW,false,sartre2-ep-exclusive-rho-A1-bSat-KMW-legacy-test.tar.gz,22421258,4e00cb3f067b8a3697850988b1a941f22f393917213d7baa2f39e60cac41da96
+eAu,bNonSat,dvcs,KMW,false,sartre2-eAu-exclusive-dvcs-A197-bNonSat-KMW-legacy-test.tar.gz,799647,a3e083f927afbe268c9793daabf36a98662e20419775ad692b8c3e4ce00b14c5
+eAu,bNonSat,jpsi,KMW,false,sartre2-eAu-exclusive-jpsi-A197-bNonSat-KMW-legacy-test.tar.gz,1526728,5e60ef24a31c6c46593466cf803d58ea6f2c370a3b1cf155feec98d69c75685f
+eAu,bNonSat,phi,KMW,false,sartre2-eAu-exclusive-phi-A197-bNonSat-KMW-legacy-test.tar.gz,1542430,24af9e3e56b869846d6e438827af26baec365993abbc86736854874f048724c1
+eAu,bNonSat,rho,KMW,false,sartre2-eAu-exclusive-rho-A197-bNonSat-KMW-legacy-test.tar.gz,1607396,f2cf3de52d84e4864e71c7dc3d48112b72b7f6180be74143d1dea41ec7558829
+eAu,bSat,dvcs,KMW,false,sartre2-eAu-exclusive-dvcs-A197-bSat-KMW-legacy-test.tar.gz,793039,e751c7133824c6e7f27e6a9a7a076001002b229e78cb122a461f604640717d96
+eAu,bSat,jpsi,KMW,false,sartre2-eAu-exclusive-jpsi-A197-bSat-KMW-legacy-test.tar.gz,1658718,25f45a1bebf1e3e40e2581584bf13a9a58e80d3bf39d95b6728c4f06cc1799fa
+eAu,bSat,phi,KMW,false,sartre2-eAu-exclusive-phi-A197-bSat-KMW-legacy-test.tar.gz,1662444,86b293b1ae48a7112e45daa782606e961c4653ddc3cf7579861561c2483424a8
+eAu,bSat,rho,KMW,false,sartre2-eAu-exclusive-rho-A197-bSat-KMW-legacy-test.tar.gz,1561326,411d0913c5f8dad064b269a2b919a1ad6ddcbcadc27999a0dda2bcd6dd967acd
+ePb,bSat,jpsi,KMW,false,sartre2-ePb-exclusive-jpsi-A208-bSat-KMW-legacy-test.tar.gz,2426732,48e9fb92f4a5f261e150613d73cebc1523d18863ebe32b96b3b2b368ba27e454
+ePb,bSat,phi,KMW,false,sartre2-ePb-exclusive-phi-A208-bSat-KMW-legacy-test.tar.gz,1038222,3f1d276e7887cfcb5e3d0c17c99329a1883ea970bf146427229c5e889e2efb77
+eCa,bSat,dvcs,KMW,false,sartre2-eCa-exclusive-dvcs-A40-bSat-KMW-legacy-test.tar.gz,784790,f75436ffc08699160fa16b8f9292cd8363d5581852578d8e3424aed798335403
+eCa,bSat,jpsi,KMW,false,sartre2-eCa-exclusive-jpsi-A40-bSat-KMW-legacy-test.tar.gz,1506197,9468ebfc90385fa98a5525459c6dca84713c325a86e776b60b2d79cdfe57d115
+eCa,bSat,phi,KMW,false,sartre2-eCa-exclusive-phi-A40-bSat-KMW-legacy-test.tar.gz,1535287,9115bb69ad2b12ee2b3ed9fcd64b6a9639318fa5766982bb0d2fbf11c7c3b463
+eCa,bSat,rho,KMW,false,sartre2-eCa-exclusive-rho-A40-bSat-KMW-legacy-test.tar.gz,1543105,e205e6da89bbaf378ff073f1055153cd9950d1df768f6127b9f94ffbdd7e81f4
+ep,bNonSat,jpsi,HMPZ,true,sartre2-ep-upc-jpsi-A1-bNonSat-HMPZ-legacy-test.tar.gz,193320,67e1b8e4d369e64b41c8d88749f131f8c5eb157f7602f3509f2e40773f277e1f
+ep,bNonSat,jpsi,STU,true,sartre2-ep-upc-jpsi-A1-bNonSat-STU-legacy-test.tar.gz,192312,422f0d95b8d8688dab888c77ea252648ce564d3486f0674751575bf85a2ebeeb
+ep,bNonSat,ups,HMPZ,true,sartre2-ep-upc-ups-A1-bNonSat-HMPZ-legacy-test.tar.gz,386689,dd80a81b09fb8f056c3b437052ed12c0b8e80055c73f50a8e1dad8ba1bde9796
+ep,bSat,jpsi,HMPZ,true,sartre2-ep-upc-jpsi-A1-bSat-HMPZ-legacy-test.tar.gz,195592,f9a3b7de6e1b5044e3044ef316022cd3ff1e0efd1f340b9f701b5541fe77b10c
+ep,bSat,jpsi,STU,true,sartre2-ep-upc-jpsi-A1-bSat-STU-legacy-test.tar.gz,195011,ae4604439d4dd5076857bfc8e168cb7f04225e4d6e1ca3b03929e1df7b675217
+ep,bSat,ups,HMPZ,true,sartre2-ep-upc-ups-A1-bSat-HMPZ-legacy-test.tar.gz,388345,48a64f1d8406c08802f6f9ef67898921a89bb304b56940c00461703096d9e1af
+eAu,bNonSat,jpsi,HMPZ,true,sartre2-eAu-upc-jpsi-A197-bNonSat-HMPZ-legacy-test.tar.gz,13004,64aee9935ae9e0c6395aff5cf905c3c2dac3deea963b6e270eff963ee81f0f51
+eAu,bSat,jpsi,HMPZ,true,sartre2-eAu-upc-jpsi-A197-bSat-HMPZ-legacy-test.tar.gz,17641,007cf6c4596f1d0eeaa302b99c1460db05c7e973475b08ab60dca91cdd40ef7e
+ePb,bNonSat,jpsi,HMPZ,true,sartre2-ePb-upc-jpsi-A208-bNonSat-HMPZ-legacy-test.tar.gz,14414,ba088078eb7e9917f7dc9d31649943a6e621df63bc2b1630fcc5739089ff8da6
+ePb,bNonSat,jpsi,STU,true,sartre2-ePb-upc-jpsi-A208-bNonSat-STU-legacy-test.tar.gz,21158,87878689d3e7e676b505ce8f64b4c25647b49757caec49948c023678317e69cf
+ePb,bNonSat,ups,HMPZ,true,sartre2-ePb-upc-ups-A208-bNonSat-HMPZ-legacy-test.tar.gz,8236,8f88f5091b44e12d900332e83f59a5ac7fc8f61106aa0db1e4d191326141207d
+ePb,bSat,jpsi,HMPZ,true,sartre2-ePb-upc-jpsi-A208-bSat-HMPZ-legacy-test.tar.gz,18495,83297c1513082e6853bdd30ddf6060f09c91b0e89d034343bbc3349e37e74e39
+ePb,bSat,jpsi,STU,true,sartre2-ePb-upc-jpsi-A208-bSat-STU-legacy-test.tar.gz,21183,8fdf333bc34dfa69cca0a12460ae2fc60612f7ef151ce3f3c930acc3f4a3eeb2
+ePb,bSat,ups,HMPZ,true,sartre2-ePb-upc-ups-A208-bSat-HMPZ-legacy-test.tar.gz,12923,7e2e9e4dec1753b012ea3b7380390a60cac13bd8b6226af41dab8d56ee76c084
+eAg,bSat,X,STU,false,sartre2-eAu-inclusive-X-A107-bSat-STU-legacy-test.tar.gz,431242386,c652c3ca15fba31c2c7bd19ff901e23b49acf279147e20225b650277c8386f5b

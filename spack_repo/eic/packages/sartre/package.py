@@ -3,6 +3,8 @@
 #
 # SPDX-License-Identifier: (Apache-2.0 OR MIT)
 
+import os
+
 from spack_repo.builtin.build_systems.cmake import CMakePackage, generator
 
 from spack.package import *
@@ -47,6 +49,11 @@ class Sartre(CMakePackage):
     variant("multithreaded", default=False, description="Build in multithreaded mode")
     variant("openmp", default=False, description="Enable OpenMP in table generation")
     variant("tools", default=True, description="Build table command-line tools")
+    variant(
+        "tables",
+        default=False,
+        description="Link the lookup tables of sartre-tables into $SARTRE_DIR/tables",
+    )
 
     # The bundled Cuba library is built with a nested `make` invocation
     generator("make")
@@ -61,6 +68,8 @@ class Sartre(CMakePackage):
     depends_on("pythia8", when="+inclusive")
     depends_on("boost@1.70: +thread", when="+multithreaded")
     depends_on("python@3:", type="run")
+    # Sartre only looks for tables in $SARTRE_DIR/tables/<A>/<model>/<pid>
+    depends_on("sartre-tables", type=("build", "run"), when="+tables")
 
     def cmake_args(self):
         args = [
@@ -72,6 +81,13 @@ class Sartre(CMakePackage):
         if self.spec.satisfies("+inclusive"):
             args.append(self.define("PYTHIA8_DIR", self.spec["pythia8"].prefix))
         return args
+
+    @run_after("install", when="+tables")
+    def link_tables(self):
+        tables = self.spec["sartre-tables"].prefix.tables
+        for name in sorted(os.listdir(tables)):
+            if os.path.isdir(join_path(tables, name)):
+                symlink(join_path(tables, name), join_path(self.prefix.sartre.tables, name))
 
     @property
     def libs(self):
@@ -98,3 +114,19 @@ class Sartre(CMakePackage):
         out = exe(output=str, error=str, fail_on_error=False)
         assert exe.returncode == 2, f"unexpected exit code {exe.returncode}"
         assert "Usage:" in out, "usage message not printed"
+
+    def test_tables(self):
+        """run tableInspector on the tables linked into $SARTRE_DIR/tables"""
+        if not self.spec.satisfies("+tables +tools"):
+            raise SkipTest("Test requires +tables +tools")
+        tables = self.spec["sartre-tables"].prefix.tables
+        with open(join_path(tables, "installed.index")) as f:
+            names = [line.strip().split(",")[1] for line in f]
+        assert names, "sartre-tables does not provide any tables"
+        exe = which("tableInspector", path=self.prefix.sartre.bin, required=True)
+        # one table per directory $SARTRE_DIR/tables/<A>/<model>/<pid>
+        for name in {os.path.dirname(name): name for name in names}.values():
+            path = join_path(self.prefix.sartre.tables, name)
+            assert os.path.isfile(path), f"{name} is not linked into {self.prefix.sartre.tables}"
+            out = exe(path, output=str, error=str)
+            assert "Table ID" in out, f"tableInspector does not describe {name}"
