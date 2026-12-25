@@ -1,0 +1,34 @@
+cmake: link the libraries to the libraries they use
+
+liblager_core uses HepMC3 (event.cc) and liblager_gen uses fmt, without
+linking to them. Linkers that do not allow undefined symbols in shared
+libraries (macOS, or -Wl,--no-undefined) fail on this.
+
+diff --git a/src/lager/core/CMakeLists.txt b/src/lager/core/CMakeLists.txt
+index c5ad044..184f1c1 100644
+--- a/src/lager/core/CMakeLists.txt
++++ b/src/lager/core/CMakeLists.txt
+@@ -33,7 +33,8 @@ set(HEADERS ${HEADERS} ${CMAKE_CURRENT_BINARY_DIR}/version.hh)
+ ## Compile and Link
+ ################################################################################
+ add_library(${LIBRARY} SHARED ${SOURCES})
+-target_link_libraries(${LIBRARY} ${ROOT_EG_LIBRARY} ${ROOT_LIBRARIES} ${Boost_LIBRARIES})
++target_link_libraries(${LIBRARY} ${ROOT_EG_LIBRARY} ${ROOT_LIBRARIES} ${Boost_LIBRARIES}
++                      ${HEPMC3_LIBRARIES})
+ target_compile_features(${LIBRARY} PUBLIC cxx_std_17)
+ target_compile_options(${LIBRARY} PUBLIC ${PROJECT_EXTRA_CXX_FLAGS})
+ set_target_properties(${LIBRARY} PROPERTIES 
+diff --git a/src/lager/gen/CMakeLists.txt b/src/lager/gen/CMakeLists.txt
+index 012c600..e197da1 100644
+--- a/src/lager/gen/CMakeLists.txt
++++ b/src/lager/gen/CMakeLists.txt
+@@ -32,7 +32,8 @@ target_link_libraries(${LIBRARY}
+                       ${ROOT_Gsl_LIBRARY} ${ROOT_LIBRARIES}
+                       ${GSL_LIBRARIES}
+                       ${Boost_LIBRARIES}
+-                      ${JPACPHOTO_LIBRARIES})
++                      ${JPACPHOTO_LIBRARIES}
++                      fmt::fmt)
+ target_compile_options(${LIBRARY} PUBLIC ${PROJECT_EXTRA_CXX_FLAGS})
+ set_target_properties(${LIBRARY} PROPERTIES 
+   VERSION ${LAGER_VERSION} 

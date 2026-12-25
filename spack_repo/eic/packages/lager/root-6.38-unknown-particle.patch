@@ -1,0 +1,26 @@
+pdg: define the positive counterpart of the "Unknown" particle
+
+Since ROOT 6.38, TDatabasePDG::AddParticle takes the stability of a stable
+particle with a negative PDG code from the particle with the positive code
+(GetParticle(-PDGcode)->Stable()), without checking that the latter exists.
+lAger registers "Unknown" as a stable particle with code -9999 from the
+static initializer of pdg.cc, so that every program linked to liblager_core
+stops with a segmentation fault before main().
+
+diff --git a/src/lager/core/pdg.cc b/src/lager/core/pdg.cc
+index 125b3c1..d97d14e 100644
+--- a/src/lager/core/pdg.cc
++++ b/src/lager/core/pdg.cc
+@@ -68,6 +68,12 @@ public:
+     db_->AddParticle("Pc_iso_32m", "P_{c} (3/2-)", 0, false, 0, 3, "pentaquark",
+                      static_cast<int32_t>(pdg_id::Pc_iso_32m));
+     // Unknown
++    // ROOT 6.38 and newer take the stability of a particle with a negative PDG
++    // code from its counterpart with the positive code, without checking that
++    // this counterpart exists (segmentation fault during static
++    // initialization). Hence define the positive counterpart first.
++    db_->AddParticle("Unknown+", "Unknown", 0, true, 0, 0, "Unknown",
++                     -static_cast<int32_t>(pdg_id::unknown));
+     db_->AddParticle("Unknown", "Unknown", 0, true, 0, 0, "Unknown",
+                      static_cast<int32_t>(pdg_id::unknown));
+   }
