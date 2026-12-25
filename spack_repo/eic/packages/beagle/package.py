@@ -45,8 +45,11 @@ class Beagle(MakefilePackage):
     )
 
     # CERN FLUKA 4, 'make rapgap', and overridable settings in the Makefile
-    # (proposed upstream)
-    patch("fluka4.patch", when="@1.03.02")
+    patch(
+        "https://github.com/eic/BeAGLE/pull/3.diff?full_index=1",
+        sha256="1154f1ae1623d388e525157deac001a3603204b1d790f69df43892999067e4f9",
+        when="@1.03.02",
+    )
 
     # The libraries of RAPGAP 3.302 that upstream copies in by hand; this is
     # RAPGAP 3.310, with the same common blocks. Not the releases on
