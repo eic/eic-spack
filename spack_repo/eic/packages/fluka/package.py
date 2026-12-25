@@ -23,6 +23,7 @@ class Fluka(Package):
 
     tags = ["eic"]
 
+    version("4-5.2", sha256="651324610be0c724a89f35efeacc91804d7a9b9064d61fe81c3f439677a773dc")
     version("4-3.4", sha256="be3197c8162b4e2727dcda88c1b35320b8b01152c3ca9e83c4567bfb8da2b02b")
     version("4-3.3", sha256="f22a6e81ac4e149baabac4cf5d5060bf2d5190774f1bd299b6891988fd1e93a1")
     version("4-3.2", sha256="9c196cb2dccc07fbe46e0e20e6355621069d3a5eb762927c4e58766d6bce51b7")
@@ -40,9 +41,60 @@ class Fluka(Package):
         url="file://{}/fluka-4-2.0.x86-Linux-gfor9.tgz".format(os.getcwd()),
     )
 
-    conflicts("%gcc@:7", when="@4.2.0")
+    variant(
+        "shared",
+        default=False,
+        when="@4-5:",
+        description="Build libfluka.so with the nuclear evaporation and break-up "
+        "interface that DPMJET-based generators (BeAGLE) link to, so that those "
+        "can be distributed without FLUKA",
+    )
 
+    # Only the precompiled libraries for x86_64 GNU/Linux are installed
+    requires("platform=linux", msg="only the GNU/Linux libraries are packaged")
+    requires("target=x86_64:", msg="FLUKA is distributed for x86_64 only on GNU/Linux")
+
+    # the libraries are built with gfortran and need its runtime library,
+    # and the tools are compiled with flags that only gcc has
+    for language in ("c", "cxx", "fortran"):
+        requires(f"%{language}=gcc", msg="FLUKA is distributed for the GNU compilers only")
+
+    conflicts("%gcc@:7", when="@4.2.0")
+    # the gfor9 libraries: gfortran 8 has libraries of its own
+    conflicts("%gcc@:8", when="@4-5:")
+
+    depends_on("c", type="build")
+    depends_on("cxx", type="build")
     depends_on("fortran", type="build")
+    depends_on("gmake", type="build")
+
+    # fluka-config --lib: -lz
+    depends_on("zlib-api", when="@4-5:")
+
+    #: Entry points and common blocks of libfluka.so (+shared). The library is
+    #: their link closure over the static libraries: all of libfluka.a cannot
+    #: be linked, since it holds main programs and references to routines
+    #: that are not distributed. Common blocks set by BLOCK DATA are listed
+    #: so that their initialization is linked as well.
+    shared_entry_points = (
+        "amnama_",
+        "evevap_",
+        "exmsaz_",
+        "explod_",
+        "flmalc_",
+        "flrndm_",
+        "incini_",
+        "ncdtrd_",
+        "rninit_",
+        "evaflg_",
+        "fheavc_",
+        "fheavy_",
+        "frbkcm_",
+        "genstk_",
+        "nucdat_",
+        "parevt_",
+        "resnuc_",
+    )
 
     manual_download = True
 
@@ -61,9 +113,41 @@ class Fluka(Package):
     def url_for_version(self, version):
         return f"file://{os.getcwd()}/{self.file_for_version(version)}"
 
+    @property
+    def libs(self):
+        return find_libraries(
+            "libfluka", root=self.prefix.lib, shared=self.spec.satisfies("+shared")
+        )
+
+    def build_shared(self):
+        """link lib/libfluka.so from the static libraries"""
+        library = join_path("lib", "libfluka.so")
+        # the static libraries by path: -lfluka would find the output file
+        libs = []
+        for flag in Executable(join_path("bin", "fluka-config"))("--lib", output=str).split():
+            archive = join_path("lib", f"lib{flag[2:]}.a")
+            libs.append(archive if flag.startswith("-l") and os.path.exists(archive) else flag)
+        fc = Executable(os.environ["FC"])
+        fc(
+            "-shared",
+            "-o",
+            library,
+            "-Wl,-soname,libfluka.so",
+            *[f"-Wl,-u,{symbol}" for symbol in self.shared_entry_points],
+            "-Wl,--no-undefined",
+            *libs,
+        )
+        # an entry point that is not in the libraries is not a link error
+        defined = which("nm", required=True)("-D", "--defined-only", library, output=str)
+        missing = [s for s in self.shared_entry_points if f" {s}\n" not in defined]
+        if missing:
+            raise InstallError(f"libfluka.so does not define: {', '.join(missing)}")
+
     def install(self, spec, prefix):
         with working_dir("src"):
             make()
+        if spec.satisfies("+shared"):
+            self.build_shared()
         install_tree("bin", prefix.bin)
         install_tree("lib", prefix.lib)
         install_tree("data", prefix.data)

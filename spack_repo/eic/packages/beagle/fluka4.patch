@@ -1,0 +1,397 @@
+diff --git a/Makefile b/Makefile
+index c0bc595..45a8713 100644
+--- a/Makefile
++++ b/Makefile
+@@ -1,18 +1,32 @@
+ ###Set up some paths
+-TOP = $(PWD)
++# not $(PWD): that is the directory of the calling shell
++TOP = $(CURDIR)
+ ###################make file for DPMJET with pythia################
+ EXE = BeAGLE
+ MAIN = user-eA3.0-5
+ #MAIN  = $(TOP)main
+ 
+ ###################compiler - options#######################
+-#64 bit
+-CXX      = gfortran
++# Every setting below can be given on the command line or in the
++# environment, for instance:
++#   make all FLUKA=/opt/fluka LHAPDF=/opt/lhapdf5 CERNLIB=/opt/cernlib
+ #
+-CXXFLAGS = -c -g -Wall -m64 -fno-inline -fno-automatic -fno-align-commons
+-CXXFLAGS +=  -Wno-unused-parameter -Wno-unused-dummy-argument
+-CXXFLAGS +=  -Wno-unused
+-LD = $(CXX) -g -m64 
++# The Fortran compiler. CXX is kept as the name used in the rules.
++ifeq ($(origin FC),default)
++FC = gfortran
++endif
++CXX = $(FC)
++#
++# gfortran 10 and later reject legacy code without these
++GFORTRAN_MAJOR := $(shell $(FC) -dumpversion 2>/dev/null | cut -d. -f1)
++LEGACYFLAGS := $(shell [ "$(GFORTRAN_MAJOR)" -ge 10 ] 2>/dev/null && \
++                 echo -std=legacy -fallow-argument-mismatch)
++#
++CXXFLAGS ?= -c -g -Wall -m64 -fno-inline -fno-automatic -fno-align-commons \
++            -Wno-unused-parameter -Wno-unused-dummy-argument -Wno-unused \
++            $(LEGACYFLAGS)
++# large commons: GOTPCREL relocations cannot be relaxed
++LD = $(FC) -g -m64 -Wl,--no-relax
+ 
+ ##################directories###############################
+ 
+@@ -20,16 +34,7 @@ PYTHIA   = PYTHIA-6.4.28
+ PROGRAM  = dpmjet
+ PYQM = PyQM
+ RADGEN = radgen-6.4.28
+-RAPGAP = RAPGAP-3.302
+-
+-# Since we have switched fully to 6.4.28, does the following
+-# meand that linkToRadgen is now obsolete and unused?
+-#
+-#to use the eic updated PYTHIA source
+-#uncomment the following two lines and comment out
+-#the pythia and radgen directory in current source list
+-#PYTHIASRC = /afs/rhic/eic/PACKAGES/PYTHIA-PP/PYTHIA-6.4.28/
+-#RADGENSRC = linkToRadgen/
++RAPGAP ?= RAPGAP-3.302
+ 
+ #src, obj directory definition for
+ #pythia, pyqm and dpmjet radgen
+@@ -45,37 +50,61 @@ RADGENOBJ = $(TOP)/obj/$(RADGEN)/
+ MAINOBJ = $(TOP)/obj/$(MAIN)
+ MAINSRC = $(TOP)/$(MAIN)
+ 
+-# Rapgap includes BASES51 (integration) & a dummy ARIADNE (libar4) 
++#####################RAPGAP#########################################
++# Rapgap includes BASES51 (integration) & a dummy ARIADNE (libar4)
+ # It also includes a stripped down mini-CERNLIB (libmycern) Skip this one.
+-#LIBRG = -L$(RAPGAP)/bin -lrapgap33 -lar4 -lbases -lmycern
+-LIBRAP = -L$(RAPGAP)/lib -lrapgap33 -lar4 -lbases
++#
++# The libraries are either copied to $(RAPGAP)/lib by hand (see README),
++# or built from the RAPGAP source tree with
++#   make rapgap RAPGAPSRC=/path/to/rapgap
++# The source of RAPGAP 3.310 (https://gitlab.cern.ch/jung/rapgap) works:
++# the common blocks that BeAGLE uses are those of 3.302.
++RAPINC ?= $(RAPGAP)/include
++LIBRAP ?= -L$(RAPGAP)/lib -lrapgap33 -lar4 -lbases
++RAPGAPDIRS = rapgap actw gammapdf gluon h1qcd hardpom heracles466 nikzak \
++             pdiss rho satrap sca sophia466 util
++RAPFFLAGS ?= -c -O2 -fno-automatic -fno-backslash -ffixed-line-length-132 \
++             $(LEGACYFLAGS) -w
+ 
+ #####################libraries######################################
+-#change the following library path according to the setting in 
+-#your environment
+-
+-FLUKA =$(FLUPRO)
+-# temporary kludge
+-FLUKA = /afs/rhic/eic/PACKAGES/fluka-64
+-LIB2 = -L$(FLUKA) -lflukahp
+-
+-# BNL:
+-###OLD: FLUKA = /afs/rhic/eic/PACKAGES/fluka-64/
+-LIB1 = -L/cern64/pro/lib -lmathlib -lkernlib -lpacklib_noshift -ldl -lm 
+-LIB3 = -L/afs/rhic/eic/lib -lLHAPDF 
+-#LIB3 = -L/afs/rhic.bnl.gov/eic/restructured/env/EIC2018a/lib -lLHAPDF 
++#change the following library path according to the setting in
++#your environment (defaults: BNL)
++#
++# FLUKA: either FLUKA 2011 (www.fluka.org: libflukahp.a and flukapro/)
++# or CERN FLUKA 4 (fluka.cern: lib/libfluka.a and include/), which is
++# recognized by its lib/libfluka.a. FLUINC and LIB2 can also be set
++# directly, for instance to link a shared libfluka.so.
++FLUKA ?= /afs/rhic/eic/PACKAGES/fluka-64
++ifneq ($(wildcard $(FLUKA)/lib/libfluka.*),)
++# FLUKA 4 names its include files dimpar.inc for '(DIMPAR)'
++FLUKA4INC = $(TOP)/obj/flukapro
++FLUINC ?= $(FLUKA4INC)
++LIB2 ?= -L$(FLUKA)/lib $(shell $(FLUKA)/bin/fluka-config --lib 2>/dev/null || echo -lfluka)
++FLUKA_EXTRA =
++else
++FLUINC ?= $(FLUKA)/flukapro
++LIB2 ?= -L$(FLUKA) -lflukahp
++# FLUKA 2011 has no FLMALC
++FLUKA_EXTRA = $(TOP)/obj/flmalc_fluka2011.o
++endif
++
++# CERNLIB, or nanocernlib with
++#   LIB1="-L... -lnanocernlib_mathlib -lnanocernlib_packlib"
++# PDFLIB must not be linked: its PDFSET/STRUCTM would be used instead of
++# those of LHAPDF.
++CERNLIB ?= /cern64/pro
++LIB1 ?= -L$(CERNLIB)/lib -lmathlib -lkernlib -lpacklib_noshift -ldl -lm
++# LHAPDF 5 (for EPS09: STRUCTA, SETLHAPARM)
++LHAPDF ?= /afs/rhic/eic
++LIB3 ?= -L$(LHAPDF)/lib -lLHAPDF
+ #
+ # JLAB:
+ ###OLD: FLUKA = /u/group/ldgeom/PACKAGES/fluka-64/
+-#LIB1 = -L/u/site/cernlib/x86_64_rhel6/2005/lib -lmathlib -lkernlib -lpacklib -ldl -lm 
+-#LIB3 = -L/u/group/ldgeom/PACKAGES/LHAPDF-5.9.1-64BIT/lib -lLHAPDF 
++#LIB1 = -L/u/site/cernlib/x86_64_rhel6/2005/lib -lmathlib -lkernlib -lpacklib -ldl -lm
++#LIB3 = -L/u/group/ldgeom/PACKAGES/LHAPDF-5.9.1-64BIT/lib -lLHAPDF
+ 
+ #####################include directories###########################
+ INCLUDE = $(TOP)/include
+-RAPINC = $(RAPGAP)/include
+-#change the following fluka path according to the setting in 
+-#your environment
+-FLUINC = $(FLUKA)/flukapro
+ 
+ ######################dependence rules#####################################
+ #pythia library
+@@ -88,7 +117,7 @@ obj/libpythia6.a : $(pythia_objects)
+ 	cd $(TOP)/obj; ar rcf libpythia6.a $(pythia_objects); ranlib libpythia6.a
+ 
+ #build the compiling rule for the source files
+-$(PYTHIAOBJ)/%.o : $(PYTHIASRC)%.f
++$(PYTHIAOBJ)/%.o : $(PYTHIASRC)%.f | dir_maker
+ 	$(CXX) -c $(CXXFLAGS) -I$(INCLUDE) $< -o $@
+ 
+ #radgen library
+@@ -98,7 +127,7 @@ radgen_objects := $(patsubst %,$(RADGENOBJ)/%,$(radgen_objects_))
+ obj/libradgen.a : $(radgen_objects)
+ 	cd $(TOP)/obj; ar rcf libradgen.a $(radgen_objects); ranlib libradgen.a
+ 
+-$(RADGENOBJ)/%.o : $(RADGENSRC)/%.f
++$(RADGENOBJ)/%.o : $(RADGENSRC)/%.f | dir_maker
+ 	$(CXX)  $(CXXFLAGS) -I$(INCLUDE) $< -o $@
+ 
+ #pyqm library
+@@ -108,7 +137,7 @@ pyqm_objects := $(patsubst %,$(PYQMOBJ)/%,$(pyqm_objects_))
+ obj/libpyqm.a : $(pyqm_objects)
+ 	cd $(TOP)/obj; ar rcf libpyqm.a $(pyqm_objects); ranlib libpyqm.a
+ 
+-$(PYQMOBJ)/%.o : $(PYQMSRC)%.f
++$(PYQMOBJ)/%.o : $(PYQMSRC)%.f | dir_maker
+ 	$(CXX)  $(CXXFLAGS) -I$(INCLUDE) $< -o $@
+ 
+ #dpmjet library
+@@ -118,27 +147,69 @@ dpmjet_objects := $(patsubst %,$(PROGRAMOBJ)/%,$(dpmjet_objects_))
+ obj/libdpmjet.a : $(dpmjet_objects)
+ 	cd $(TOP)/obj; ar rcf libdpmjet.a $(dpmjet_objects); ranlib libdpmjet.a
+ 
+-$(PROGRAMOBJ)/%.o : $(PROGRAMSRC)%.f
++$(PROGRAMOBJ)/%.o : $(PROGRAMSRC)%.f | dir_maker
+ 	$(CXX)  $(CXXFLAGS) -I$(INCLUDE) -I$(RAPINC) -I$(FLUINC) $< -o $@
+ 
+ #main program object
+-$(MAINOBJ).o: $(MAINSRC).f
++$(MAINOBJ).o: $(MAINSRC).f | dir_maker
+ 	cd $(TOP); $(CXX) $(CXXFLAGS) -I$(INCLUDE) -I$(FLUINC) $(MAIN).f  -o $@
+ 
+ all: dir_maker	$(EXE)
+ 
+ #generate subdirectories in obj/
+-dir_maker:
++.PHONY: all clean dir_maker rapgap
++dir_maker: $(FLUKA4INC)
+ 	mkdir -p $(TOP)/obj $(PYTHIAOBJ) $(PYQMOBJ) $(PROGRAMOBJ) $(RADGENOBJ)
+ 
++#FLUKA 4 include files under their FLUKA 2011 names
++$(TOP)/obj/flukapro:
++	mkdir -p $@
++	for f in $(FLUKA)/include/*.inc; do \
++	  n=$$(basename $$f .inc | tr a-z A-Z); ln -sf $$f "$@/($$n)"; \
++	done
++
++$(TOP)/obj/flmalc_fluka2011.o: $(TOP)/src/fluka2011/flmalc.f
++	mkdir -p $(TOP)/obj
++	$(CXX) $(CXXFLAGS) $< -o $@
++
++#RAPGAP libraries from the RAPGAP source tree $(RAPGAPSRC).
++#Left out: pydata (the one of Pythia 6.4.28 is used). SFECFE is a copy of
++#the FLUKA routine and PFTOPDG is also in LHAPDF 5: these two are made
++#weak, so that those of FLUKA and LHAPDF are used when they are linked.
++rapgap:
++	test -d "$(RAPGAPSRC)/src/rapgap" || \
++	  { echo "set RAPGAPSRC to the RAPGAP source tree"; exit 1; }
++	mkdir -p $(TOP)/obj/rapgap/rg $(TOP)/obj/rapgap/bases $(TOP)/obj/rapgap/ar $(RAPGAP)/lib
++	set -e; for d in $(RAPGAPDIRS); do \
++	  for f in $(RAPGAPSRC)/src/$$d/*.F $(RAPGAPSRC)/src/$$d/*.f; do \
++	    [ -f $$f ] || continue; \
++	    case $$f in */pydata.[fF]) continue;; esac; \
++	    b=$$(basename $$f); \
++	    $(FC) $(RAPFFLAGS) -I$(RAPGAPSRC)/include -I$(RAPGAPSRC)/src/$$d \
++	      $$f -o $(TOP)/obj/rapgap/rg/$${d}_$${b%.*}.o; \
++	  done; \
++	done
++	set -e; for f in $(RAPGAPSRC)/bases51/*.f; do \
++	  $(FC) $(RAPFFLAGS) -I$(RAPGAPSRC)/include -I$(RAPGAPSRC)/bases51 \
++	    $$f -o $(TOP)/obj/rapgap/bases/$$(basename $${f%.f}).o; \
++	done
++	set -e; for f in $(RAPGAPSRC)/src/ariadne-dummy/*.f; do \
++	  $(FC) $(RAPFFLAGS) $$f -o $(TOP)/obj/rapgap/ar/$$(basename $${f%.f}).o; \
++	done
++	cd $(RAPGAP)/lib && $(RM) librapgap33.a libbases.a libar4.a
++	ar rcs $(RAPGAP)/lib/librapgap33.a $(TOP)/obj/rapgap/rg/*.o
++	ar rcs $(RAPGAP)/lib/libbases.a $(TOP)/obj/rapgap/bases/*.o
++	ar rcs $(RAPGAP)/lib/libar4.a $(TOP)/obj/rapgap/ar/*.o
++	objcopy --weaken-symbol=pftopdg_ --weaken-symbol=sfecfe_ $(RAPGAP)/lib/librapgap33.a
++
+ #The linking sequence must be dpmjet, pyqm, pythia6, radge
+ #Since there is a dependence relationship
+ #dpmjet needs routines from pythia6, pythia6 needs routines from radge
+ #The fundamental one always comes later!!!!
+-$(EXE): $(MAINOBJ).o obj/libdpmjet.a obj/libpythia6.a obj/libradgen.a obj/libpyqm.a
++$(EXE): $(MAINOBJ).o obj/libdpmjet.a obj/libpythia6.a obj/libradgen.a obj/libpyqm.a $(FLUKA_EXTRA)
+ 	cd $(TOP); $(LD) -I$(INCLUDE) -I$(FLUINC) -I$(RAPINC) -o $(EXE) $(MAINOBJ).o \
+ 	     -Lobj/ -ldpmjet -lpyqm $(LIBRAP) -Lobj -lpythia6 -lradgen \
+-				$(LIB1) $(LIB2) $(LIB3) 
++				$(FLUKA_EXTRA) $(LIB1) $(LIB2) $(LIB3) $(LDLIBS)
+ #	-L/opt/gcc/4.6.3/lib64/
+ #	-Lobj/ -ldpmjet -L/afs/rhic/eic/PACKAGES/PYTHIA-RAD-CORR-32BIT/PYTHIA-6.4.28/ -lpythia6 -Lobj/ -lradgen -lpyqm \
+ 
+diff --git a/src/dpm_gcf.f b/src/dpm_gcf.f
+index fbb08bf..b24035c 100644
+--- a/src/dpm_gcf.f
++++ b/src/dpm_gcf.f
+@@ -1417,11 +1417,11 @@ C      Leave 0 the "hat" variables and the "radcorr" variables
+      &        PXF, PYF, PZF, EEXC(2), RAEVT, USER1, USER2, USER3, 
+      &        nrtrack+4 
+ C Note: Use E rather than F format for GCF RAEVT (weight)
+- 33   format((I4,1x,$),(I10,1x,$),4(I4,1x,$),4(f12.6,1x,$),3(I4,1x,$),
+-     &     I6,1x,$,f9.6,1x,$,I6,1x,$,2(f12.6,1x,$),7(f18.11,3x,$),
+-     &     7(f19.9,3x,$),(e17.8,1x,$),3(f19.9,3x,$),4(f10.6,1x,$),
+-     &     9(I5,1x,$),2(f10.6,1x,$),
+-     &     3(f15.6,1x,$),f12.6,1x,$,4(e17.8,1x,$),I6,/)
++ 33   format((I4,1x),(I10,1x),4(I4,1x),4(f12.6,1x),3(I4,1x),
++     &     I6,1x,f9.6,1x,I6,1x,2(f12.6,1x),7(f18.11,3x),
++     &     7(f19.9,3x),(e17.8,1x),3(f19.9,3x),4(f10.6,1x),
++     &     9(I5,1x),2(f10.6,1x),
++     &     3(f15.6,1x),f12.6,1x,4(e17.8,1x),I6)
+       write(29,*)'============================================'
+ 
+ ***************standard output for particle info************************
+@@ -1520,8 +1520,8 @@ c     &      sngl(radgamE), 0., 0., 0., 0.
+ c         endif
+ C 34      format(2(I6,1x,$),I10,1x,$,3(I8,1x,$),5(f15.6,1x,$),
+ C     &      3(e15.6,1x,$)/)
+- 34      format(2(I6,1x,$),I10,1x,$,4(I8,1x,$),5(f15.6,1x,$),
+-     &       3(e15.6,1x,$),3(I8,1x,$)/)
++ 34      format(2(I6,1x),I10,1x,4(I8,1x),5(f15.6,1x),
++     &       3(e15.6,1x),3(I8,1x))
+ 
+          write(29,*)'=============== Event finished ==============='
+ 
+@@ -1591,8 +1591,8 @@ c...use the dpmjet track wide title - EXTENDED!
+       write(*,*)'=============== Event finished ==============='
+ c     35 is similar to 34, but with 2 extra integers at the end.
+ c     Shortened some fields 
+- 35   format(2(I4,1x,$),I15,1x,$,4(I5,1x,$),5(f13.6,1x,$),
+-     &       3(e14.6,1x,$),5(I4,1x,$)/)
++ 35   format(2(I4,1x),I15,1x,4(I5,1x),5(f13.6,1x),
++     &       3(e14.6,1x),5(I4,1x))
+       
+       RETURN
+ 
+diff --git a/src/dpm_pythia.f b/src/dpm_pythia.f
+index 29d3b5f..36ac1c3 100644
+--- a/src/dpm_pythia.f
++++ b/src/dpm_pythia.f
+@@ -2149,14 +2149,14 @@ C        Note: nrtrack is still # of tracks-4. So add 4.
+       endif
+ C 32   format((I4,1x,$),(I10,1x,$),3(I4,1x,$),(I10,1x,$),f9.6,1x,$,
+ C     &     I12,1x,$,2(f12.6,1x,$),7(f18.11,3x,$),11(f19.9,3x,$),I12,/)
+- 32   format((I4,1x,$),(I10,1x,$),4(I4,1x,$),3(f12.6,1x,$),2(I4,1x,$),
+-     &     I6,1x,$,f9.6,1x,$,I6,1x,$,2(f12.6,1x,$),7(f18.11,3x,$),
+-     &     11(f19.9,3x,$),4(f10.6,1x,$),7(I5,1x,$),2(f10.6,1x,$),
+-     &     3(f15.6,1x,$),2(f9.6,1x,$),3(e17.8,1x,$),I6,/)
+- 33   format((I4,1x,$),(I10,1x,$),4(I4,1x,$),4(f12.6,1x,$),3(I4,1x,$),
+-     &     I6,1x,$,f9.6,1x,$,I6,1x,$,2(f12.6,1x,$),7(f18.11,3x,$),
+-     &     11(f19.9,3x,$),4(f10.6,1x,$),9(I5,1x,$),2(f10.6,1x,$),
+-     &     3(f15.6,1x,$),f12.6,1x,$,f9.6,1x,$,3(e17.8,1x,$),I6,/)
++ 32   format((I4,1x),(I10,1x),4(I4,1x),3(f12.6,1x),2(I4,1x),
++     &     I6,1x,f9.6,1x,I6,1x,2(f12.6,1x),7(f18.11,3x),
++     &     11(f19.9,3x),4(f10.6,1x),7(I5,1x),2(f10.6,1x),
++     &     3(f15.6,1x),2(f9.6,1x),3(e17.8,1x),I6,/)
++ 33   format((I4,1x),(I10,1x),4(I4,1x),4(f12.6,1x),3(I4,1x),
++     &     I6,1x,f9.6,1x,I6,1x,2(f12.6,1x),7(f18.11,3x),
++     &     11(f19.9,3x),4(f10.6,1x),9(I5,1x),2(f10.6,1x),
++     &     3(f15.6,1x),f12.6,1x,f9.6,1x,3(e17.8,1x),I6)
+       write(29,*)'============================================'
+ 
+ ***************standard output for particle info************************
+@@ -2281,8 +2281,8 @@ c     &      sngl(radgamE), 0., 0., 0., 0.
+ c         endif
+ C 34      format(2(I6,1x,$),I10,1x,$,3(I8,1x,$),5(f15.6,1x,$),
+ C     &      3(e15.6,1x,$)/)
+- 34      format(2(I6,1x,$),I10,1x,$,4(I8,1x,$),5(f15.6,1x,$),
+-     &       3(e15.6,1x,$),3(I8,1x,$)/)
++ 34      format(2(I6,1x),I10,1x,4(I8,1x),5(f15.6,1x),
++     &       3(e15.6,1x),3(I8,1x))
+ 
+          write(29,*)'=============== Event finished ==============='
+ 
+@@ -2378,8 +2378,8 @@ c...use the dpmjet track wide title - EXTENDED!
+       write(*,*)'=============== Event finished ==============='
+ c     35 is similar to 34, but with 2 extra integers at the end.
+ c     Shortened some fields 
+- 35   format(2(I4,1x,$),I15,1x,$,4(I5,1x,$),5(f13.6,1x,$),
+-     &       3(e14.6,1x,$),5(I4,1x,$)/)
++ 35   format(2(I4,1x),I15,1x,4(I5,1x),5(f13.6,1x),
++     &       3(e14.6,1x),5(I4,1x))
+       
+       RETURN
+ 
+diff --git a/src/dpm_rapgap.f b/src/dpm_rapgap.f
+index f5d274e..18df105 100644
+--- a/src/dpm_rapgap.f
++++ b/src/dpm_rapgap.f
+@@ -531,7 +531,7 @@ C     Lets generate a nice outputfile
+         write(txtLun,50) 0,ievent,genevent,ipro,idir,idisdif,avgi,sd,
+      &       sss,q2,yy,xgam,xpr,p_t,pt2h,shh,t2gki,xfgki,shat,zqgki,
+      &       xpgki,phitgki,N
+- 50     format((I4,1x,$),(I10,1x,$),4(I4,1x,$),16(f12.4,1x,$),I12,/)
++ 50     format((I4,1x),(I10,1x),4(I4,1x),16(f12.4,1x),I12)
+         write(txtLun,*)'============================================'
+ 
+         DO I=1,n
+@@ -539,8 +539,8 @@ C     Lets generate a nice outputfile
+      &          P(I,1),P(I,2),P(I,3),P(I,4),P(I,5),
+      &          V(I,1),V(I,2),V(I,3)
+         ENDDO
+- 52     format(2(I6,1x,$),I10,1x,$,3(I6,1x,$),5(f16.9,1x,$),
+-     &       3(f15.6,1x,$)/)
++ 52     format(2(I6,1x),I10,1x,3(I6,1x),5(f16.9,1x),
++     &       3(f15.6,1x))
+         write(txtLun,*)'=============== Event finished ==============='
+ 
+         lastgenevent=NIN
+diff --git a/src/dpmjet3.0-5F-new.f b/src/dpmjet3.0-5F-new.f
+index d2c5ebc..8bb6d3d 100644
+--- a/src/dpmjet3.0-5F-new.f
++++ b/src/dpmjet3.0-5F-new.f
+@@ -275,6 +275,8 @@ C  2019-12-02 MDB Move Fluka initializations NCDTRD, INCINI here
+ C  BeAGLE runs with ITRSPT=0
+          IF (ITRSPT.NE.1) THEN
+ 
++C  FLUKA 4 allocates its blank common dynamically: do it before NCDTRD
++            CALL FLMALC
+             CALL NCDTRD
+             CALL INCINI
+ 
+@@ -4088,7 +4090,7 @@ C               CALL DT_PYOUTEP(4)
+                CALL DT_GCFOUTQE(2)
+             ENDIF
+             
+-            IF(MOD(IEVT,INT(NEVTS/10)).EQ.0) print*,IEVT,
++            IF(MOD(IEVT,MAX(1,NEVTS/10)).EQ.0) print*,IEVT,
+      &           ' events output done'
+ C            ELSE
+ C*  rotate momenta of final state particles back in photon-nucleon syst.
+diff --git a/src/fluka2011/flmalc.f b/src/fluka2011/flmalc.f
+new file mode 100644
+index 0000000..4ed01f3
+--- /dev/null
++++ b/src/fluka2011/flmalc.f
+@@ -0,0 +1,5 @@
++C     FLUKA 4 allocates its blank common in FLMALC, which BeAGLE calls
++C     before NCDTRD. FLUKA 2011 has no such routine: nothing to do.
++      SUBROUTINE FLMALC
++      RETURN
++      END
