@@ -51,12 +51,12 @@ class SartreTables(BundlePackage):
     )
     variant("upc", default=False, description="Also install all UPC table sets")
 
-    #: p and Au, bSat and bNonSat, phi and J/psi, parameter set KMW
+    #: p and Au, bSat and bNonSat, rho, phi and J/psi, parameter set KMW
     default_tables = tuple(
         f"{system}-{model}-{particle}-KMW"
         for system in ("ep", "eAu")
         for model in ("bSat", "bNonSat")
-        for particle in ("phi", "jpsi")
+        for particle in ("rho", "phi", "jpsi")
     )
 
     def available_tables(self):
