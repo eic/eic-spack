@@ -21,11 +21,14 @@ GNU/Linux and gfortran 9 or later).
 
   1. Unpack FLUKA, for example to \$HOME/fluka$supported
   2. Make its shared library:  beagle-link-fluka \$HOME/fluka$supported
-  3. Have that directory at $fluka when BeAGLE runs.
-     In a container this is a bind mount, for example with eic-shell:
-       export APPTAINER_BINDPATH=\$HOME/fluka$supported:@FLUKA@
-     Elsewhere:
-       export BEAGLE_FLUKA=\$HOME/fluka$supported
+  3. Tell BeAGLE where it is, in one of two ways:
+     - set BEAGLE_FLUKA to that directory, where it is visible when
+       BeAGLE runs (the home directory is, in eic-shell):
+         export BEAGLE_FLUKA=\$HOME/fluka$supported
+     - or have that directory at @FLUKA@.
+       In a container this is a bind mount, for example with eic-shell:
+         SINGULARITY_OPTIONS="--bind \$HOME/fluka$supported:@FLUKA@" ./eic-shell
+       (APPTAINER_BINDPATH is not passed on by every version of eic-shell.)
 EOF
     exit 1
 fi
