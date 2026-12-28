@@ -6,7 +6,10 @@
 # FLUKA is distributed as static libraries. BeAGLE is built without FLUKA
 # and loads this shared library when it runs: the part of FLUKA behind the
 # routines that BeAGLE calls, for the evaporation and break-up of nuclei.
-# Needs gfortran (set FC for another name), version 9 or later.
+# Needs gfortran, version 9 or later: the libraries of FLUKA are built with
+# it and cannot be linked by another compiler, so FC is not used (it can
+# name another one, flang in the eic containers). Set BEAGLE_GFORTRAN for
+# a gfortran with another name.
 
 set -e
 
@@ -16,6 +19,14 @@ if [ -z "$fluka" ] || [ ! -f "$fluka/lib/libfluka.a" ]; then
     exit 1
 fi
 fluka=$(cd "$fluka" && pwd)
+
+gfortran="${BEAGLE_GFORTRAN:-gfortran}"
+if ! "$gfortran" --version 2>/dev/null | grep -q "GNU Fortran"; then
+    echo "$(basename "$0"): '$gfortran' is not found or is not GNU Fortran." >&2
+    echo "The libraries of FLUKA are built with gfortran and need it to be linked:" >&2
+    echo "set BEAGLE_GFORTRAN to a gfortran, version 9 or later." >&2
+    exit 1
+fi
 
 # the static libraries by path: -lfluka would find the output file
 libs=""
@@ -34,7 +45,7 @@ for symbol in @ENTRY_POINTS@; do
 done
 
 # shellcheck disable=SC2086
-"${FC:-gfortran}" -shared -o "$fluka/lib/libfluka.so" -Wl,-soname,libfluka.so \
+"$gfortran" -shared -o "$fluka/lib/libfluka.so" -Wl,-soname,libfluka.so \
     $undefined -Wl,--no-undefined $libs
 
 # an entry point that is not in the libraries is not a link error
