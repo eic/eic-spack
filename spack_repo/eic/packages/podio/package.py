@@ -29,17 +29,6 @@ class Podio(BuiltinPodio):
         when="@0.16.4:0.16.5",
     )
 
-    # The pyunittest test of the build-time test suite fails on macOS, see
-    # https://github.com/eic/eic-spack/issues/1097. Skip it through CTestCustom.cmake
-    # before the builtin build_test callback runs `ninja test` / `make test`.
-    @run_after("cmake", when="platform=darwin")
-    def skip_pyunittest(self):
-        if not self.run_tests:
-            return
-        with working_dir(self.build_directory):
-            with open("CTestCustom.cmake", "a") as f:
-                f.write("set(CTEST_CUSTOM_TESTS_IGNORE ${CTEST_CUSTOM_TESTS_IGNORE} pyunittest)\n")
-
     def test_podio_dump_help(self):
         """check that podio-dump parses its command line options"""
         podio_dump = which("podio-dump", path=self.prefix.bin, required=True)
