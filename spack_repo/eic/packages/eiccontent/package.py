@@ -26,6 +26,8 @@ class Eiccontent(CMakePackage):
 
     depends_on("pandorapfa")
     depends_on("pandorasdk")
+    # 3.2.0 uses the FileReader/FileWriter persistency API replaced in pandorasdk 5.1.0
+    depends_on("pandorasdk@:5.0", when="@:3.2.0")
 
     depends_on("pandoramonitoring", when="+monitoring")
 
