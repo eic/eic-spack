@@ -19,6 +19,8 @@ class Eiccontent(CMakePackage):
 
     maintainers("wdconinc")
 
+    version("3.3.0", sha256="996ce1118fecb66e3bfaee7ea946ba38bd78b49574dce4ed64cce2dd61ff6425")
+    version("3.2.1", sha256="d1fd4bb279ab7e5b5cc95f6818a6512e79e4eba4a246e495d401dd7bad0bfbba")
     version("3.2.0", sha256="8bdcd08eca91d0cfdf6f62039305e8f536eb5194a927f262c889360aa5b0c430")
 
     depends_on("c", type="build")
@@ -26,6 +28,8 @@ class Eiccontent(CMakePackage):
 
     depends_on("pandorapfa")
     depends_on("pandorasdk")
+    # 3.2.0 uses the FileReader/FileWriter persistency API replaced in pandorasdk 5.1.0
+    depends_on("pandorasdk@:5.0", when="@:3.2.0")
 
     depends_on("pandoramonitoring", when="+monitoring")
 
