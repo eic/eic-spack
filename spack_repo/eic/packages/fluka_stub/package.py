@@ -40,7 +40,25 @@ class FlukaStub(MakefilePackage):
         conflicts(f"platform={platform}", msg="FLUKA is distributed for x86_64 GNU/Linux")
     requires("target=x86_64:", msg="FLUKA is distributed for x86_64 GNU/Linux")
     # the runtime library of the FLUKA libraries
-    requires("%fortran=gcc", msg="FLUKA is distributed for gfortran only")
+    # conflicts, not requires("%fortran=gcc"): a requirement on the compiler
+    # also holds for a reused spec, which has no build dependencies, and
+    # an environment that includes the spack.lock of another does not
+    # concretize ("cannot have a dependency on fortran")
+    for compiler in (
+        "acfl",
+        "aocc",
+        "atfl",
+        "cce",
+        "fj",
+        "intel-oneapi-compilers",
+        "intel-oneapi-compilers-classic",
+        "llvm",
+        "llvm-amdgpu",
+        "nag",
+        "nvhpc",
+        "xl",
+    ):
+        conflicts(f"%fortran={compiler}", msg="FLUKA is distributed for gfortran only")
 
     depends_on("fortran", type="build")
     depends_on("gmake", type="build")
