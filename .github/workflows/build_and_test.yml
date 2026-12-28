@@ -36,7 +36,7 @@ env:
 jobs:
   # Discover test environments
   discover-environments:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     outputs:
       environments: ${{ steps.get-environments.outputs.environments }}
     steps:
@@ -57,7 +57,7 @@ jobs:
   # Determine which packages have changed
   detect-changes:
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     outputs:
       has-changes: ${{ github.event_name == 'workflow_dispatch' && 'true' || steps.filter.outputs.packages }}
       changed-packages: ${{ steps.get-packages.outputs.packages }}
@@ -412,7 +412,7 @@ jobs:
 
   # Gate job for all build-packages matrix jobs
   build-packages-complete:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     needs: [detect-changes, build-packages]
     if: always()
     steps:
@@ -430,7 +430,7 @@ jobs:
 
   # Gate job for all build-environment matrix jobs
   build-environment-complete:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     needs: build-environment
     if: always()
     steps:
