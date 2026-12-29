@@ -22,6 +22,7 @@ class Timeframebuilder(CMakePackage):
     tags = ["eic"]
 
     version("main", branch="main")
+    version("0.9.4", sha256="28bcec7dbc0fe2567ad070ace830a90d5d98370ccdadce443bc0a588edc8c2d8")
     version("0.9.3", sha256="67058e2f2af547b9097a185db0ebee2d79f5e2c09144742845436c79755d939f")
     version("0.9.2", sha256="f965d970dccda3be98153d0831449b3d8bb9a1c007bb9ba0a65a4903bffd7c86")
     version("0.9.1", sha256="dc6d35d898456307686aaf29ac62976e5dfd04a4ba38429a0d6461d4703ed39e")
