@@ -1,0 +1,12 @@
+diff --git a/src/Asymmetry.cxx b/src/Asymmetry.cxx
+index 4b13a75..f8daab9 100644
+--- a/src/Asymmetry.cxx
++++ b/src/Asymmetry.cxx
+@@ -4,6 +4,7 @@
+ 
+ #include "Asymmetry.hxx"
+ 
++#include <iostream>
+ #include <string>
+ #include <algorithm>
+ #include <vector>

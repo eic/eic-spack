@@ -1,0 +1,16 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 3dda220..35dca5f 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1,4 +1,4 @@
+-cmake_minimum_required(VERSION 2.8)
++cmake_minimum_required(VERSION 3.10)
+ project(DEMPgen)
+ set (DEMPgen_VERSION_MAJOR 0)
+ set (DEMPgen_VERSION_MINOR 1)
+@@ -27,3 +27,5 @@ message("Mathmore: " ${ROOT_mathmore_FOUND})
+ 
+ add_executable (DEMPgen ${SOURCES})
+ target_link_libraries(DEMPgen ${ROOT_LIBRARIES})
++
++install(TARGETS DEMPgen RUNTIME DESTINATION bin)

@@ -1,0 +1,100 @@
+# Copyright Spack Project Developers. See COPYRIGHT file for details.
+#
+# SPDX-License-Identifier: (Apache-2.0 OR MIT)
+
+import os
+import re
+
+from spack_repo.builtin.build_systems.cmake import CMakePackage
+
+from spack.package import *
+
+
+class Dempgen(CMakePackage):
+    """DEMPgen is an event generator for Deep Exclusive Meson Production
+    (pion, kaon and pi0 electroproduction), with modules for the EIC and
+    for SoLID at Jefferson Lab."""
+
+    homepage = "https://github.com/eic/DEMPgen"
+    url = "https://github.com/eic/DEMPgen/archive/refs/tags/v1.2.4.tar.gz"
+    list_url = "https://github.com/eic/DEMPgen/tags"
+    git = "https://github.com/eic/DEMPgen.git"
+
+    tags = ["eic"]
+
+    license("GPL-3.0-only")
+
+    version("master", branch="master")
+    version("1.2.4", sha256="7a7a5cce639e3dc2fb0424f602d2b8414751f88609a727511144cad43432799f")
+    version("1.2.3", sha256="9f9f259c6329e9863e73a25ef4b8333e01d040fbf9f58324075151b92c6e1aae")
+    # 1.2.2 and older read their input files relative to the working directory, not from $DEMPgen
+
+    # CMake 4 does not configure projects that require CMake older than 3.5;
+    # the project has no install rules
+    patch("cmake.patch")
+    # ROOT 6.42 headers do not include <iostream> anymore
+    patch("iostream.patch")
+    # Output is written to $DEMPgen/data/output, that is into the installation prefix:
+    # take the output directory from $DEMPGEN_OUTPUT_DIR if that is set
+    patch("output-dir.patch")
+
+    # the project enables C as well
+    depends_on("c", type="build")
+    depends_on("cxx", type="build")
+    depends_on("cmake@3.10:", type="build")
+
+    depends_on("root")
+
+    # the configuration files, the input files that DEMPgen reads from $DEMPgen
+    # (with the layout of the source tree), and the output of Test_EIC.json
+    data = (
+        "Config_EIC.json",
+        "Config_SoLID.json",
+        "Test_EIC.json",
+        "reference_output",
+        join_path("data", "input"),
+        join_path("src", "eic_evgen", "CrossSection_Params"),
+    )
+
+    @run_after("install")
+    def install_data(self):
+        share = self.prefix.share.dempgen
+        for name in self.data:
+            if os.path.isdir(name):
+                install_tree(name, join_path(share, name))
+            else:
+                mkdirp(os.path.dirname(join_path(share, name)))
+                install(name, join_path(share, name))
+
+    def setup_run_environment(self, env):
+        # DEMPgen does not run without $DEMPgen; write to the working directory by default
+        env.set("DEMPgen", self.prefix.share.dempgen)
+        env.set("DEMPGEN_OUTPUT_DIR", ".")
+
+    def test_eic(self):
+        """generate the events of Test_EIC.json in the working directory"""
+        share = self.prefix.share.dempgen
+        dempgen = which(self.prefix.bin.DEMPgen, required=True)
+        dempgen.add_default_env("DEMPgen", share)
+        dempgen.add_default_env("DEMPGEN_OUTPUT_DIR", ".")
+        dempgen(join_path(share, "Test_EIC.json"), output=str, error=str, timeout=600)
+
+        # eic_<file_name of the configuration>: summary, events and tree
+        with open("eic_DEMPgen_EIC_test.txt") as f:
+            summary = f.read()
+        tried = re.search(r"Total events tried +(\d+)", summary)
+        recorded = re.search(r"Total events recorded +(\d+)", summary)
+        assert tried and recorded, "no event counts in the summary of DEMPgen"
+        assert int(tried.group(1)) == 100000, tried.group(0)
+        assert int(recorded.group(1)) > 0, recorded.group(0)
+        assert re.search(r"Total events cut \+ recorded = events tried\? +Yes", summary)
+
+        # 1.2.3 names the event file eic_input_<file_name>.dat for every output type
+        if self.spec.satisfies("@1.2.4:"):
+            events_file = "eic_DEMPgen_EIC_test.hepmc3"
+        else:
+            events_file = "eic_input_DEMPgen_EIC_test.dat"
+        with open(events_file) as f:
+            events = [line for line in f if line.startswith("E ")]
+        assert len(events) == int(recorded.group(1)), "events missing in the HepMC3 file"
+        assert os.path.getsize("eic_DEMPgen_EIC_test.root") > 0, "no ROOT file"
