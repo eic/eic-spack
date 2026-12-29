@@ -26,6 +26,13 @@ class Djangoh(Package):
     version("4.6.21", commit="e356b847bcacf2f1596ac4ea42c677cef0614176")
     version("4.6.20", commit="e356b847bcacf2f1596ac4ea42c677cef0614176")
 
+    variant(
+        "hepmc3",
+        default=True,
+        when="@4.6.22",
+        description="Write the events in HepMC3 format (code word HEPMC3 of the steering card)",
+    )
+
     # c and cxx: the compiler wrapper that links needs them
     depends_on("c", type="build")
     depends_on("cxx", type="build")
@@ -33,6 +40,16 @@ class Djangoh(Package):
 
     # parton distributions through LHAGLUE (STRUCTFUNC with ILIB = 2)
     depends_on("lhapdf")
+
+    # the ROOT tree format is loaded at run time
+    depends_on("hepmc3 +rootio", when="+hepmc3")
+
+    # Event output in HepMC3 format: https://github.com/spiesber/DJANGOH/pull/3
+    patch(
+        "https://github.com/eic/DJANGOH/compare/e356b847bcacf2f1596ac4ea42c677cef0614176...4a8831d3c6de8e506e364d2216862aed26fc6309.patch?full_index=1",
+        sha256="eb32287f51681df2fca28438ce537edfa4f34209b6e182fa275fc31084883749",
+        when="+hepmc3",
+    )
 
     test_requires_compiler = True
 
@@ -61,12 +78,20 @@ class Djangoh(Package):
             objects.append(obj)
         fc("-c", *flags, "-ffree-form", "-o", "gmc_random.o", "gmc_random.f")
         objects.append("gmc_random.o")
+        libs = ["-L" + spec["lhapdf"].prefix.lib, "-lLHAPDF"]
+
+        if spec.satisfies("+hepmc3"):
+            cxx = Executable(self.compiler.cxx)
+            hepmc3 = spec["hepmc3"].prefix
+            cxx(
+                "-c", "-O2", "-g", "-std=c++17", "-I" + hepmc3.include,
+                "-o", "djangoh_hepmc3.o", "djangoh_hepmc3.cxx",
+            )  # fmt: skip
+            objects.append("djangoh_hepmc3.o")
+            libs += ["-L" + hepmc3.lib, "-lHepMC3", *self.compiler.stdcxx_libs]
 
         mkdirp(prefix.bin)
-        fc(
-            "-o", join_path(prefix.bin, "djangoh"), *objects,
-            "-L" + spec["lhapdf"].prefix.lib, "-lLHAPDF",
-        )  # fmt: skip
+        fc("-o", join_path(prefix.bin, "djangoh"), *objects, *libs)
 
         # the sample steering card, and the grids of the polarised parton distributions,
         # which DJANGOH reads from polpdf-gridfiles/ in the working directory
@@ -89,6 +114,10 @@ class Djangoh(Package):
         }
         with open(join_path(self.prefix.share.djangoh, "testrun-sample.in")) as f:
             card = f.read().splitlines()
+        if self.spec.satisfies("+hepmc3"):
+            # format 1: text, direction 0: incoming lepton along +z
+            start = card.index("START")
+            card[start:start] = ["HEPMC3", "1 0"]
         with open("test.in", "w") as f:
             keyword = ""
             for line in card:
@@ -104,3 +133,8 @@ class Djangoh(Package):
         assert math.isfinite(cross_section) and cross_section > 0, match.group(0)
         with open("test_out.dat", errors="replace") as f:
             assert "NUMBER OF EVENTS REQUESTED  NEVENT =         100" in f.read()
+
+        if self.spec.satisfies("+hepmc3"):
+            with open("test.hepmc3") as f:
+                events = [line for line in f if line.startswith("E ")]
+            assert events, "no events in the HepMC3 file"
