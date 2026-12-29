@@ -33,22 +33,21 @@ class Dempgen(CMakePackage):
     # 1.2.2 and older read their input files relative to the working directory, not from $DEMPgen
 
     # CMake 4 does not configure projects that require CMake older than 3.5;
-    # the project has no install rules: https://github.com/eic/DEMPgen/pull/3
+    # the project has no install rules (branch cmake-minimum-install of wdconinc/DEMPgen)
     patch(
-        "https://github.com/eic/DEMPgen/commit/539d4b4788cbbaec36a8d7a8ef6e28b2e19a68b9.patch?full_index=1",
-        sha256="9e562e96b41a15050c9d87d5c0eb87f3a452db4e9c234fa7c5dd3ae3657adb25",
+        "https://github.com/JeffersonLab/DEMPgen/commit/d43ee23bd51bba50a0977001993949ee6b083dd0.patch?full_index=1",
+        sha256="ece976b711671a306542a223fb21581a6604798b786d5bbd5cd3a0416b8e4b39",
     )
-    # ROOT 6.42 headers do not include <iostream> anymore: https://github.com/eic/DEMPgen/pull/4
+    # ROOT 6.42 headers do not include <iostream> anymore (branch asymmetry-iostream)
     patch(
-        "https://github.com/eic/DEMPgen/commit/5548a781319516b6f4acfdb401ca897977e6d321.patch?full_index=1",
-        sha256="fbf47bd03be52cdb177146bce26cc29c832af2469e05522f8e9ea75dabc8a7f2",
+        "https://github.com/JeffersonLab/DEMPgen/commit/5ac231cdf28da26e1e0a3b8c301f4f59ab71cce5.patch?full_index=1",
+        sha256="79d64ae2157555a2f14d193f59f66e9704b010f7996b341f6778d8cdd62fcb0f",
     )
     # Output is written to $DEMPgen/data/output, that is into the installation prefix:
-    # take the output directory from $DEMPGEN_OUTPUT_DIR if that is set:
-    # https://github.com/eic/DEMPgen/pull/5
+    # take the output directory from $DEMPGEN_OUTPUT_DIR if that is set (branch output-dir)
     patch(
-        "https://github.com/eic/DEMPgen/commit/0c4863635592c98b6bfb7ffc07c710e150e2cb00.patch?full_index=1",
-        sha256="e071da77e7764fde27a6e8812cbf1dc2ac8a63fdd594541cc839630403271c10",
+        "https://github.com/JeffersonLab/DEMPgen/commit/f98e6e877c583ed9048b0c0b2bd4449594d3d21d.patch?full_index=1",
+        sha256="9070997b9150f8cd8b18671527a026cd6aa0f7b9cd89337d68f2cd290e3d3af7",
     )
 
     # the project enables C as well
