@@ -88,7 +88,8 @@ class Djangoh(Package):
                 "-o", "djangoh_hepmc3.o", "djangoh_hepmc3.cxx",
             )  # fmt: skip
             objects.append("djangoh_hepmc3.o")
-            libs += ["-L" + hepmc3.lib, "-lHepMC3", *self.compiler.stdcxx_libs]
+            cxx_lib = "-lc++" if spec.satisfies("platform=darwin") else "-lstdc++"
+            libs += ["-L" + hepmc3.lib, "-lHepMC3", cxx_lib]
 
         mkdirp(prefix.bin)
         fc("-o", join_path(prefix.bin, "djangoh"), *objects, *libs)
