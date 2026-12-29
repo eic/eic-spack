@@ -15,10 +15,10 @@ class Dempgen(CMakePackage):
     (pion, kaon and pi0 electroproduction), with modules for the EIC and
     for SoLID at Jefferson Lab."""
 
-    homepage = "https://github.com/eic/DEMPgen"
-    url = "https://github.com/eic/DEMPgen/archive/refs/tags/v1.2.4.tar.gz"
-    list_url = "https://github.com/eic/DEMPgen/tags"
-    git = "https://github.com/eic/DEMPgen.git"
+    homepage = "https://github.com/JeffersonLab/DEMPgen"
+    url = "https://github.com/JeffersonLab/DEMPgen/archive/refs/tags/v1.2.5.tar.gz"
+    list_url = "https://github.com/JeffersonLab/DEMPgen/tags"
+    git = "https://github.com/JeffersonLab/DEMPgen.git"
 
     maintainers("sjdkay")
 
@@ -27,6 +27,7 @@ class Dempgen(CMakePackage):
     license("GPL-3.0-only")
 
     version("master", branch="master")
+    version("1.2.5", sha256="cc18398fa4d06a25e8c28689e763c9f3610bddb863e1b265e5e9c1befbcf854d")
     version("1.2.4", sha256="7a7a5cce639e3dc2fb0424f602d2b8414751f88609a727511144cad43432799f")
     version("1.2.3", sha256="9f9f259c6329e9863e73a25ef4b8333e01d040fbf9f58324075151b92c6e1aae")
     # 1.2.2 and older read their input files relative to the working directory, not from $DEMPgen
@@ -58,7 +59,8 @@ class Dempgen(CMakePackage):
     depends_on("root")
 
     # the configuration files, the input files that DEMPgen reads from $DEMPgen
-    # (with the layout of the source tree), and the output of Test_EIC.json
+    # (with the layout of the source tree), and the output of Test_EIC.json;
+    # 1.2.5 does not have Test_EIC.json anymore
     data = (
         "Config_EIC.json",
         "Config_SoLID.json",
@@ -72,6 +74,8 @@ class Dempgen(CMakePackage):
     def install_data(self):
         share = self.prefix.share.dempgen
         for name in self.data:
+            if not os.path.exists(name):
+                continue
             if os.path.isdir(name):
                 install_tree(name, join_path(share, name))
             else:
@@ -84,12 +88,21 @@ class Dempgen(CMakePackage):
         env.set("DEMPGEN_OUTPUT_DIR", ".")
 
     def test_eic(self):
-        """generate the events of Test_EIC.json in the working directory"""
+        """generate the events of a short configuration in the working directory"""
         share = self.prefix.share.dempgen
         dempgen = which(self.prefix.bin.DEMPgen, required=True)
         dempgen.add_default_env("DEMPgen", share)
         dempgen.add_default_env("DEMPGEN_OUTPUT_DIR", ".")
-        dempgen(join_path(share, "Test_EIC.json"), output=str, error=str, timeout=600)
+        config = join_path(share, "Test_EIC.json")
+        if not os.path.exists(config):
+            # Config_EIC.json (file_name DEMPgen_EIC_test as well) with as many tries
+            with open(join_path(share, "Config_EIC.json")) as f:
+                text, count = re.subn(r'"n_events" *: *\d+', '"n_events" : 100000', f.read())
+            assert count == 1, "no n_events in Config_EIC.json"
+            config = "Test_EIC.json"
+            with open(config, "w") as f:
+                f.write(text)
+        dempgen(config, output=str, error=str, timeout=600)
 
         # eic_<file_name of the configuration>: summary, events and tree
         with open("eic_DEMPgen_EIC_test.txt") as f:
