@@ -20,6 +20,8 @@ class Dempgen(CMakePackage):
     list_url = "https://github.com/eic/DEMPgen/tags"
     git = "https://github.com/eic/DEMPgen.git"
 
+    maintainers("sjdkay")
+
     tags = ["eic"]
 
     license("GPL-3.0-only")
@@ -30,13 +32,23 @@ class Dempgen(CMakePackage):
     # 1.2.2 and older read their input files relative to the working directory, not from $DEMPgen
 
     # CMake 4 does not configure projects that require CMake older than 3.5;
-    # the project has no install rules
-    patch("cmake.patch")
-    # ROOT 6.42 headers do not include <iostream> anymore
-    patch("iostream.patch")
+    # the project has no install rules: https://github.com/eic/DEMPgen/pull/3
+    patch(
+        "https://github.com/eic/DEMPgen/commit/539d4b4788cbbaec36a8d7a8ef6e28b2e19a68b9.patch?full_index=1",
+        sha256="9e562e96b41a15050c9d87d5c0eb87f3a452db4e9c234fa7c5dd3ae3657adb25",
+    )
+    # ROOT 6.42 headers do not include <iostream> anymore: https://github.com/eic/DEMPgen/pull/4
+    patch(
+        "https://github.com/eic/DEMPgen/commit/5548a781319516b6f4acfdb401ca897977e6d321.patch?full_index=1",
+        sha256="fbf47bd03be52cdb177146bce26cc29c832af2469e05522f8e9ea75dabc8a7f2",
+    )
     # Output is written to $DEMPgen/data/output, that is into the installation prefix:
-    # take the output directory from $DEMPGEN_OUTPUT_DIR if that is set
-    patch("output-dir.patch")
+    # take the output directory from $DEMPGEN_OUTPUT_DIR if that is set:
+    # https://github.com/eic/DEMPgen/pull/5
+    patch(
+        "https://github.com/eic/DEMPgen/commit/0c4863635592c98b6bfb7ffc07c710e150e2cb00.patch?full_index=1",
+        sha256="e071da77e7764fde27a6e8812cbf1dc2ac8a63fdd594541cc839630403271c10",
+    )
 
     # the project enables C as well
     depends_on("c", type="build")
