@@ -19,6 +19,7 @@ class Eiccontent(CMakePackage):
 
     maintainers("wdconinc")
 
+    version("5.1.1.1", sha256="09e4ac3dd8fd0f4b31294aaa1bbdaaf4f41914708a25d1a9c81076280be85619")
     version("3.3.0", sha256="996ce1118fecb66e3bfaee7ea946ba38bd78b49574dce4ed64cce2dd61ff6425")
     version("3.2.1", sha256="d1fd4bb279ab7e5b5cc95f6818a6512e79e4eba4a246e495d401dd7bad0bfbba")
     version("3.2.0", sha256="8bdcd08eca91d0cfdf6f62039305e8f536eb5194a927f262c889360aa5b0c430")
