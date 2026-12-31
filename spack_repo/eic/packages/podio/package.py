@@ -8,6 +8,16 @@ class Podio(BuiltinPodio):
 
     depends_on("py-graphviz", type=("run", "test"))
 
+    # podio::DataSource only processes entries on its first event loop: the available
+    # entry ranges were filled once in SetNSlots() and drained by GetEntryRanges(), so a
+    # second loop over the same RDataFrame silently yields zero events and a subsequent
+    # JIT'ed action segfaults. Upstream moves the assignment into Initialize(), which
+    # ROOT calls per loop. Merged after v01-10, so 1.9 and 1.10 still need it.
+    patch(
+        "https://github.com/AIDASoft/podio/pull/1102.patch?full_index=1",
+        sha256="f78958c907d569424e7d5523ce47ed16c1c2f9db1d14af93e7724d4179047160",
+        when="@1.9:1.10",
+    )
     patch(
         "https://github.com/AIDASoft/podio/pull/1071.patch?full_index=1",
         sha256="9447f23170e0689d27892dac0c95198426f92cfce44e816cdf1167216b292016",
