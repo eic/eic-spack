@@ -1,0 +1,89 @@
+diff --git a/AMISIC++/Main/Amisic.C b/AMISIC++/Main/Amisic.C
+index 9e2b63f8..f6fa6c5e 100644
+--- a/AMISIC++/Main/Amisic.C
++++ b/AMISIC++/Main/Amisic.C
+@@ -8,7 +8,7 @@ using namespace ATOOLS;
+ using namespace std;
+ 
+ Amisic::Amisic() :
+-  p_soft(nullptr),
++  p_soft(nullptr), p_beamint(nullptr),
+   m_Nscatters(0), m_producedSoft(false), m_isMinBias(false),
+   m_ana(false)
+ {}
+@@ -16,6 +16,7 @@ Amisic::Amisic() :
+ Amisic::~Amisic() {
+   if (mipars) { delete mipars; mipars = nullptr; }
+   if (p_soft) delete p_soft;
++  if (p_beamint) delete p_beamint;
+   if (p_sbins) delete p_sbins;
+   if (m_ana) FinishAnalysis();
+ }
+@@ -77,6 +78,19 @@ bool Amisic::Initialize(MODEL::Model_Base *const model,
+     // and matter overlap
+     ///////////////////////////////////////////////////////////////////////////
+     m_singlecollision.Init(&m_processes,&m_overestimator,&m_pint,&m_mo,&m_reweighting);
++    ///////////////////////////////////////////////////////////////////////////
++    // Minimum bias events with variable c.m. energy (EPA): the energies of the
++    // incoming particles must be selected for each event, according to the
++    // beam spectra folded with the non-diffractive cross section, like for
++    // the non-perturbative event types (see NonPerturbative_XSecs).
++    ///////////////////////////////////////////////////////////////////////////
++    if (m_variable_s && isminbias) {
++      p_beamint = new Beam_Integrator();
++      p_beamint->Init(&m_xsecs,isr->GetBeam(0),isr->GetBeam(1));
++      msg_Info()<<"   | Non-diffractive cross section, folded with beam spectra"
++		<<" (sigma_hard >= sigma_ND only): "
++		<<p_beamint->TotalXSec()<<" mb.\n";
++    }
+   }
+   else {
+     p_soft = new NonPerturbative_XSecs(remnant_handler,&m_xsecs);
+@@ -208,6 +222,8 @@ bool Amisic::InitMinBiasEvent(Blob_List * blobs) {
+   m_producedSoft = false;
+   m_isMinBias    = true;
+   m_Nscatters    = 0;
++  if (p_beamint && !(*p_beamint)())
++    THROW(critical_error,"could not create initial-state phase-space.");
+   if (m_variable_s) UpdateForNewS();
+   if (!p_soft && m_singlecollision.NeedsTrig()) {
+     m_weight *= m_singlecollision.PrefabricateBlob(1);
+diff --git a/AMISIC++/Main/Amisic.H b/AMISIC++/Main/Amisic.H
+index 60f3b75a..680be686 100644
+--- a/AMISIC++/Main/Amisic.H
++++ b/AMISIC++/Main/Amisic.H
+@@ -5,6 +5,7 @@
+ #include "AMISIC++/Tools/Over_Estimator.H"
+ #include "AMISIC++/Tools/Interaction_Probability.H"
+ #include "AMISIC++/Tools/Hadronic_XSec_Calculator.H"
++#include "AMISIC++/Tools/Beam_Integrator.H"
+ #include "AMISIC++/Tools/MI_Parameters.H"
+ #include "AMISIC++/Tools/MI_Reweighting.H"
+ #include "BEAM/Main/Beam_Spectra_Handler.H"
+@@ -56,6 +57,7 @@ namespace AMISIC {
+     Over_Estimator           m_overestimator;
+     Interaction_Probability  m_pint;
+     NonPerturbative_XSecs    * p_soft;
++    Beam_Integrator          * p_beamint;
+     Single_Collision_Handler m_singlecollision;
+ 
+     evt_type::code m_evttype;
+diff --git a/AMISIC++/Tools/Hadronic_XSec_Calculator.H b/AMISIC++/Tools/Hadronic_XSec_Calculator.H
+index 58176cce..88dd1f30 100644
+--- a/AMISIC++/Tools/Hadronic_XSec_Calculator.H
++++ b/AMISIC++/Tools/Hadronic_XSec_Calculator.H
+@@ -126,7 +126,13 @@ namespace AMISIC {
+     inline const double SimulatedXSec(const double & s=-1.) {
+       if (s>0. && m_evttype!=evt_type::Perturbative) (*this)(s);
+       double xsec = 0;
+-      if (m_evttype==evt_type::Perturbative) xsec += (*p_xshard)(s);
++      //////////////////////////////////////////////////////////////////////
++      // Perturbative minimum bias events are generated at the rate of the
++      // non-diffractive cross section, and only where the hard cross section
++      // exceeds it, cf. Amisic::FirstMinBias.
++      //////////////////////////////////////////////////////////////////////
++      if (m_evttype==evt_type::Perturbative && s>0. && XSratio(s)>=1.)
++	xsec += XSnd(s)*m_GeV2mb;
+       if (m_evttype==evt_type::Elastic       ||
+ 	  m_evttype==evt_type::QuasiElastic) xsec += SigmaEl();
+       if (m_evttype==evt_type::DiffractiveA  ||
