@@ -37,10 +37,9 @@ class Lean4(BuiltinLean4):
 
     def test_hello(self):
         """compile a program with lean and leanc, and run it"""
-        with open("Hello.lean", "w") as f:
-            f.write('def main : IO Unit := IO.println s!"hello {6 * 7}"\n')
+        source = join_path(self.test_suite.current_test_data_dir, "Hello.lean")
         lean = which(self.prefix.bin.lean, required=True)
-        lean("-c", "Hello.c", "Hello.lean")
+        lean("-c", "Hello.c", source)
         leanc = which(self.prefix.bin.leanc, required=True)
         leanc("-o", "hello", "Hello.c")
         hello = which("./hello", required=True)
